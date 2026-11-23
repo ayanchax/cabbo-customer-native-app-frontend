@@ -1,4 +1,5 @@
 import "@/global.css";
+import { useGeographyQuery } from "@/hooks/query/useGeographyQuery";
 import { QueryProvider } from "@/services/QueryProvider";
 import { FONT_ASSETS } from "@/theme/typography";
 import { APP } from "@/utils/constants";
@@ -24,18 +25,8 @@ function AppReady({ onRetry }: { onRetry: () => void }) {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
 
   useEffect(() => {
-    if (!fontsLoaded && !fontError) return;
-
-    // TEMPORARY: keep the splash visible for visual inspection in development.
-    const timer = setTimeout(
-      () => {
-        void SplashScreen.hideAsync();
-      },
-      __DEV__ ? 3000 : 0,
-    );
-
-    return () => clearTimeout(timer);
-  }, [fontsLoaded, fontError]);
+    if (fontError) void SplashScreen.hideAsync();
+  }, [fontError]);
 
   if (fontError) {
     // Use system text here: custom fonts are unavailable in this recovery state.
@@ -71,7 +62,19 @@ function AppReady({ onRetry }: { onRetry: () => void }) {
 
   return (
     <QueryProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <GeographyReady />
     </QueryProvider>
   );
+}
+
+function GeographyReady() {
+  const { clientGeographyLoading, serverGeographyLoading } = useGeographyQuery();
+  const ready = !clientGeographyLoading && !serverGeographyLoading;
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

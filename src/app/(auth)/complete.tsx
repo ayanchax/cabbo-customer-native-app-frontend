@@ -1,1 +1,2 @@
-export { CompleteScreen as default } from "@/features/auth/UtilityScreens";
+export { CompleteScreen } from "@/features/developer";
+

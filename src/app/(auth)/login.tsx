@@ -1,1 +1,2 @@
-export { PhoneScreen as default } from "@/features/auth/PhoneScreen";
+export { LoginScreen as default } from "@/features/auth/LoginScreen";
+

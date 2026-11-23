@@ -1,1 +1,2 @@
-export { SessionExpiredScreen as default } from "@/features/auth/UtilityScreens";
+export { SessionExpiredScreen as default } from "@/features/developer/UtilityScreens";
+

@@ -14,7 +14,7 @@ import Animated from "react-native-reanimated";
 
 
 
-export function PhoneScreen() {
+export function LoginScreen() {
   const { phone, setPhone, scenario, setScenario } = useAuthPreview();
   const [error, setError] = useState("");
   const [focused, setFocused] = useState(false);
