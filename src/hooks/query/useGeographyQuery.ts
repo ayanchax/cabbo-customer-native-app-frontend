@@ -31,9 +31,12 @@ export function useGeographyQuery() {
     hasClientGeography: !!client.data,
     hasServerGeography: !!server.data,
     isMismatch: !!client.data && !!server.data && client.data.country_code !== server.data.country_code,
+    initialGeographySettled: client.isFetched && server.isFetched,
     clientGeographyLoading: client.isPending,
     serverGeographyLoading: server.isPending,
     clientGeographyError: client.error,
     serverGeographyError: server.error,
+    serverGeographyFetching: server.isFetching,
+    retryServerGeography: server.refetch,
   };
 }

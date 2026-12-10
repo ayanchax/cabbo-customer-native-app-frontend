@@ -2,6 +2,7 @@ import { Text, TextInput } from "@/components/Typography";
 import { Button, Heading, Notice } from "@/components";
 import { AuthShell } from "@/features/auth/components";
 import { scenarioMessages, useAuthPreview } from "@/features/auth/preview";
+import colors from "@/theme/colors";
 import { router } from "expo-router";
 import { APP } from "@/utils/constants";
 import { useEffect, useState } from "react";
@@ -101,8 +102,8 @@ export default function OtpScreen() {
           textContentType="oneTimeCode"
           maxLength={6}
           placeholder="000000"
-          placeholderTextColor="#CBD5E1"
-          selectionColor="#0B5FFF"
+          placeholderTextColor={colors.ui.subtle}
+          selectionColor={colors.primary.DEFAULT}
           onSubmitEditing={verify}
           className={`min-h-20 rounded-2xl border bg-slate-50 px-4 py-5 text-center text-3xl font-mono tracking-[12px] text-secondary ${error ? "border-red-500" : "border-slate-200"}`}
         />

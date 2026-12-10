@@ -1,4 +1,5 @@
 import { Text } from "@/components/Typography";
+import colors from "@/theme/colors";
 import { ArrowRight } from "lucide-react-native";
 import { ActivityIndicator, Pressable } from "react-native";
 
@@ -25,7 +26,7 @@ export function Button({
       className={`min-h-14 flex-row items-center justify-center gap-3 rounded-2xl px-5 py-4 ${secondary ? "bg-slate-100 active:bg-slate-200" : "bg-primary active:bg-primary-pressed"} ${disabled ? "opacity-40" : ""}`}
     >
       {loading && (
-        <ActivityIndicator color={secondary ? "#111827" : "#FFFFFF"} />
+        <ActivityIndicator color={secondary ? colors.secondary : colors.ui.white} />
       )}
       <Text
         className={`text-center text-base font-semibold ${secondary ? "text-secondary" : "text-white"}`}
@@ -33,7 +34,7 @@ export function Button({
         {label}
       </Text>
       {!loading && !secondary && (
-        <ArrowRight accessible={false} size={20} color="#FFFFFF" strokeWidth={2} />
+        <ArrowRight accessible={false} size={20} color={colors.ui.white} strokeWidth={2} />
       )}
     </Pressable>
   );

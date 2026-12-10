@@ -21,11 +21,11 @@ export async function fetchClientGeography(config?: AxiosRequestConfig): Promise
 }
 
 export async function fetchServerGeography(config?: AxiosRequestConfig): Promise<Geography> {
- const { data } = await api.get<unknown>(ENDPOINTS.GEOGRAPHY.SERVER, {
+  const { data } = await api.get<unknown>(ENDPOINTS.GEOGRAPHY.SERVER, {
     withCredentials: false,
     ...config,
   });
   return parseGeography(data);
-   
+  
  
 }

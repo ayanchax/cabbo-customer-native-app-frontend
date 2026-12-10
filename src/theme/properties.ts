@@ -1,9 +1,11 @@
+import colors from "@/theme/colors";
+
 export const TEXT_INPUT_PROPERTIES={
-  placeholderTextColor:"#64748B",
-  selectionColor:"#0B5FFF",
+  placeholderTextColor:colors.ui.muted,
+  selectionColor:colors.primary.DEFAULT,
 } as const;
 
 export const ICON_PROPERTIES={
-  primaryColor:"#0B5FFF",
-  secondaryColor:"#64748B",
+  primaryColor:colors.primary.DEFAULT,
+  secondaryColor:colors.ui.muted,
 } as const;

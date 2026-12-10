@@ -6,4 +6,11 @@ module.exports = {
   },
   secondary: "#111827",
   accent: "#F59E0B",
+  ui: {
+    white: "#FFFFFF",
+    muted: "#64748B",
+    subtle: "#CBD5E1",
+    icon: "#475569",
+    error: "#B91C1C",
+  },
 };

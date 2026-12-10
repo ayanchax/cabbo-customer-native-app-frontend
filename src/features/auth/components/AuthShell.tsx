@@ -10,7 +10,8 @@ export function AuthShell({
   back,
   footer,
   scrollToEndOnKeyboard = false,
-}: PropsWithChildren<{ back?: () => void; footer?: ReactNode; scrollToEndOnKeyboard?: boolean }>) {
+  showTagline = true,
+}: PropsWithChildren<{ back?: () => void; footer?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keyboardVisible = useRef(false);
 
@@ -49,11 +50,11 @@ export function AuthShell({
             ) : (
               <AppLogo />
             )}
-            <View className="max-w-[65%] shrink rounded-full bg-blue-50 px-3 py-2">
+            {showTagline && <View className="max-w-[65%] shrink rounded-full bg-blue-50 px-3 py-2">
               <Text className="text-xs font-semibold tracking-wider text-primary uppercase">
                 {APP.tagline}
               </Text>
-            </View>
+            </View>}
           </View>
           <ScrollView
             ref={scrollRef}

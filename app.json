@@ -9,7 +9,6 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/cabbo-app-icon.png"
       },
       "predictiveBackGestureEnabled": false
@@ -23,7 +22,6 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/cabbo-app-icon.png",
           "imageWidth": 200
         }

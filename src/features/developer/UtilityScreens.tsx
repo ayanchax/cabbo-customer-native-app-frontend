@@ -2,6 +2,7 @@ import { Text } from "@/components/Typography";
 import { Button, Heading, Notice } from "@/components";
 import { AuthShell } from "@/features/auth/components";
 import { scenarioMessages, useAuthPreview } from "@/features/auth/preview";
+import colors from "@/theme/colors";
 import { router } from "expo-router";
 import { APP } from "@/utils/constants";
 import { ActivityIndicator, View } from "react-native";
@@ -70,7 +71,7 @@ export function BootstrapScreen() {
         ) : (
           <ActivityIndicator
             accessibilityLabel="Getting things ready"
-            color="#0B5FFF"
+            color={colors.primary.DEFAULT}
             size="large"
           />
         )}
