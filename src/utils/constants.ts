@@ -1,4 +1,4 @@
-import { env } from "@/services/env";
+import { env } from "@/config";
 const APP_NAME = "Cabbo";
 
 export const APP = {

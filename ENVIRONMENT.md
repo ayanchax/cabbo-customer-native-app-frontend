@@ -26,6 +26,7 @@ Existing `npm start`, `npm run android`, `npm run ios` and `npm run web` use Exp
 
 - `EXPO_PUBLIC_WEB_APP_BASE_URL` is the existing browser application's URL, not the mobile app's deep-link origin. Native links use the configured `cabbo` scheme; verified HTTPS links need separate setup.
 - `http://localhost:8000` works only when the API is reachable on that runtime's localhost. Android Emulator normally uses `http://10.0.2.2:8000` to reach the host computer; a physical phone needs the computer's reachable LAN address or the development HTTPS API. Keep local HTTP usage limited to development and verify device networking when API integration starts.
+- If Android Emulator requests to `10.0.2.2` time out, run `adb reverse tcp:8000 tcp:8000` and use `http://127.0.0.1:8000` in `.env.local`. This forwards the emulator's port to the host backend; reapply the mapping after reconnecting or restarting the emulator as needed. Restart Expo after changing the environment file.
 - `EXPO_PUBLIC_APP_LOGO_URL` is available for future use; configured app icons and splash artwork still use bundled local assets.
 - The IP geolocation URL is retained as configuration only. No request, location permission or provider integration is introduced.
 - Read configuration through `@/services/env`. That file uses static `process.env.EXPO_PUBLIC_*` references so Expo can inline them. Boolean values are parsed explicitly. Missing optional strings remain undefined; validate required values when their services are implemented.

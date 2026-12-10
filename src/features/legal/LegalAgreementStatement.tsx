@@ -1,5 +1,5 @@
 import { Text } from "@/components";
-import { env } from "@/services/env";
+import { env } from "@/config";
 import * as Linking from "expo-linking";
 import { Alert } from "react-native";
 
