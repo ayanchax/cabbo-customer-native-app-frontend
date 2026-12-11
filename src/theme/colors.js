@@ -12,5 +12,6 @@ module.exports = {
     subtle: "#CBD5E1",
     icon: "#475569",
     error: "#B91C1C",
+    heart: "#FB7185",
   },
 };

@@ -1,61 +1,81 @@
-import { Button, CountryFlag, Notice, Text, TextInput } from "@/components";
+import { BrandSignature, Button, CountryFlag, Notice, Text, TextInput } from "@/components";
 import type { TextInputRef } from "@/components/Typography";
 import { AuthShell } from "@/features/auth/components";
-import { useAuthPreview } from "@/features/auth/preview";
 import { LegalAgreementStatement } from "@/features/legal";
 import { RideTypesStrip } from "@/features/ride-options";
 import { useGeographyQuery, useShakeTextInput } from "@/hooks";
+import { authErrorCode, requestOtp } from "@/services/api/auth";
 import { TEXT_INPUT_PROPERTIES } from "@/theme/properties";
 import { APP, DEFAULT_GEOGRAPHY } from "@/utils/constants";
+import { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "@/utils/serverConstants";
+import { useMutation } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useAuth } from "./hooks/useAuth";
 
 
 export function LoginScreen() {
-  const { phone, setPhone } = useAuthPreview();
+  const { setJourney } = useAuth();
+  const [phone, setPhone] = useState("");
   const { serverGeographyData, hasServerGeography, isMismatch, serverGeographyFetching, retryServerGeography } = useGeographyQuery();
   const [error, setError] = useState("");
   const [focused, setFocused] = useState(false);
   const [dismissedMismatch, setDismissedMismatch] = useState(false);
   const phoneInputRef = useRef<TextInputRef>(null);
+  const requesting = useRef(false);
   const { shake, shakeStyle } = useShakeTextInput();
+  const [requestError, setRequestError] = useState("");
+  const otpRequest = useMutation({ mutationFn: requestOtp });
 
   const countryName = typeof serverGeographyData.country_name === "string" ? serverGeographyData.country_name.trim() : "";
   const phoneCode = typeof serverGeographyData.phone_code === "string" ? serverGeographyData.phone_code.trim() : "";
   const countryAvailable = hasServerGeography && !!countryName && !!phoneCode;
   const showMismatch = countryAvailable && !dismissedMismatch && isMismatch
 
-  function next() {
-    if (!countryAvailable) return;
+  async function next() {
+    if (!countryAvailable || requesting.current || !phoneCode) return;
     if (!phone) {
       shake();
       setError("Enter your mobile number.");
       phoneInputRef.current?.focus();
       return;
     }
-    // The existing India preview accepts ten local digits; the backend remains authoritative.
+    // Match the current web input check; the backend remains authoritative.
     if (serverGeographyData.country_code === DEFAULT_GEOGRAPHY.country_code && phone.length !== 10) {
       shake();
       setError("Enter your 10-digit mobile number.");
       phoneInputRef.current?.focus();
       return;
     }
-    if (!__DEV__) {
-      setError("Sign-in will be available in a future update.");
-      return;
+    setRequestError("");
+    requesting.current = true;
+    try {
+      const fullPhone = `${phoneCode}${phone}`;
+      const result = await otpRequest.mutateAsync(fullPhone);
+      setJourney({ phone: fullPhone, displayPhone: phone, phoneCode, flow: result.flow, resendAt: result.resendAt, onboardingVerified: false });
+      Keyboard.dismiss();
+      router.push("/(auth)/otp");
+    } catch (requestFailure) {
+      const code = authErrorCode(requestFailure);
+      const status = isAxiosError(requestFailure) ? requestFailure.response?.status : undefined;
+      if (code === SERVER_ERROR_CODES.ALREADY_LOGGED_IN) setRequestError("You're already signed in on another device. Please log out there first.");
+      else if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) setRequestError("Too many requests. Please wait a little before trying again.");
+      else if (status === SERVER_STATUS_CODES.BAD_REQUEST) setRequestError("Please check your mobile number and try again.");
+      else setRequestError("We couldn't send a verification code. Please try again.");
+    } finally {
+      requesting.current = false;
     }
-    
-    Keyboard.dismiss();
-    router.push("/(auth)/otp");
   }
 
   return (
-    <AuthShell showTagline={true} scrollToEndOnKeyboard>
-      <View className="flex-1 justify-center py-4">
+    <AuthShell showTagline scrollToEndOnKeyboard>
+      <View className="grow">
+      <View className="grow justify-center py-4">
         
-        <View className="mb-8 gap-2">
+        <View className="mb-10 gap-3">
           <Text accessibilityRole="header" className="text-3xl font-bold leading-10 text-secondary">
             {APP.copy.welcome}
           </Text>
@@ -63,9 +83,6 @@ export function LoginScreen() {
             Enter your mobile number to continue. We&apos;ll send you a verification code.
           </Text>
         </View>
-
-        <Text className="mb-3 text-sm font-medium text-slate-600">Scheduled rides</Text>
-        <RideTypesStrip />
 
         {showMismatch && (
           <View className="mb-6">
@@ -113,6 +130,7 @@ export function LoginScreen() {
             </View>
           </Animated.View>
           {error ? <Text accessibilityLiveRegion="polite" className="text-sm text-red-700">{error}</Text> : null}
+          {requestError ? <Notice error message={requestError} /> : null}
           {!countryAvailable && (
             <View className="gap-2">
               <Notice message="We couldn't confirm the country for sign-in. Please try again." />
@@ -123,10 +141,15 @@ export function LoginScreen() {
           )}
         </View>
 
-        <View className="mt-6 gap-4">
-          <Button label={'Continue'} loading={false} disabled={!countryAvailable} onPress={next} />
+        <View className="mt-8 gap-5">
+          <Button label="Continue" loading={otpRequest.isPending} disabled={!countryAvailable} onPress={() => void next()} />
           <LegalAgreementStatement />
         </View>
+        <View className="-mx-6 mt-6 px-6 py-6">
+          <RideTypesStrip className="justify-center" />
+        </View>
+      </View>
+      <BrandSignature className="mt-6 mb-2" />
       </View>
     </AuthShell>
   );

@@ -1,10 +1,11 @@
-import { AuthPreviewProvider } from "@/features/auth/preview";
+import { AuthFlowProvider } from "@/providers";
 import { Stack } from "expo-router";
 
 export default function AuthLayout() {
   return (
-    <AuthPreviewProvider>
+    <AuthFlowProvider>
+      {/* Render every auth route inside the Stack */}
       <Stack screenOptions={{ headerShown: false }} />
-    </AuthPreviewProvider>
+    </AuthFlowProvider>
   );
 }

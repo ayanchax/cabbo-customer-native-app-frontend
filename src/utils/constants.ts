@@ -9,7 +9,7 @@ export const APP = {
         startupErrorTitle: "We couldn’t get things ready.",
         startupErrorDescription: "Please try loading the app again.",
         tryAgain: "Try again",
-        welcome: `Welcome to ${APP_NAME}`,
+        welcome: `Welcome`,
         greeting: "Let's get you there",
         signInTitle: "Your next ride,\none step away.",
         rideArtworkCaption: "A little planning. A great ride.",

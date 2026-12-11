@@ -1,154 +1,118 @@
-import { Text, TextInput } from "@/components/Typography";
-import { Button, Heading, Notice } from "@/components";
+import { Button, Heading, Notice, Text, TextInput } from "@/components";
 import { AuthShell } from "@/features/auth/components";
-import { scenarioMessages, useAuthPreview } from "@/features/auth/preview";
+import { checkSession, resendOtp, verifyOtp } from "@/services/api/auth";
 import colors from "@/theme/colors";
-import { router } from "expo-router";
-import { APP } from "@/utils/constants";
-import { useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { Redirect, router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
+import { useAuth } from "./hooks";
 
-// Preview values only; replace with the confirmed OTP contract during integration.
-const PREVIEW_RESEND_SECONDS = 30;
-export default function OtpScreen() {
-  const { phone, returning, scenario, setScenario } = useAuthPreview();
+const OTP_LENGTH = 6;
+
+export  function OtpScreen() {
+  const { journey, setJourney } = useAuth();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [resendAt, setResendAt] = useState(
-    () => Date.now() + PREVIEW_RESEND_SECONDS * 1000,
-  );
-  const [seconds, setSeconds] = useState(PREVIEW_RESEND_SECONDS);
-  const [resent, setResent] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [seconds, setSeconds] = useState(0);
+  const [verifiedLogin, setVerifiedLogin] = useState(false);
+  const busy = useRef(false);
+  const verify = useMutation({ mutationFn: ({ phone, otp, flow }: { phone: string; otp: string; flow: "login" | "onboarding" }) => verifyOtp(phone, otp, flow) });
+  const resend = useMutation({ mutationFn: resendOtp });
+  const session = useMutation({ mutationFn: checkSession });
+
   useEffect(() => {
-    const update = () =>
-      setSeconds(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)));
+    const update = () => setSeconds(Math.max(0, Math.ceil(((journey?.resendAt ?? 0) - Date.now()) / 1000)));
     update();
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [resendAt]);
+  }, [journey?.resendAt]);
+
+  if (!journey) return <Redirect href="/(auth)/login" />;
+
   const back = () => {
-    setScenario("Default");
-    if (router.canGoBack()) router.back();
-    else router.replace("/(auth)/login");
+    setJourney(null);
+    router.replace("/(auth)/login");
   };
-  function verify() {
-    if (scenario === "Loading") return;
-    if (code.length !== 6) {
-      setError("Enter the 6-digit verification code.");
-      return;
+
+  async function confirmSession() {
+    setError("");
+    try {
+      if (!await session.mutateAsync()) throw new Error("Session not confirmed");
+      Keyboard.dismiss();
+      router.replace("/(auth)/complete");
+    } catch {
+      setError("We couldn't confirm your session. Please try again.");
     }
-    if (!__DEV__) {
-      setError("Sign-in will be available in a future update.");
-      return;
-    }
-    if (scenarioMessages[scenario]) {
-      setScenario("Default");
-      setCode("");
-      return;
-    }
-    Keyboard.dismiss();
-    router.push(returning ? "/(auth)/complete" : "/(auth)/onboarding");
   }
-  return (
-    <AuthShell
-      back={back}
-      footer={
-        <>
-          <Button
-            label={
-              scenarioMessages[scenario] ? "Try again" : "Verify & continue"
-            }
-            onPress={verify}
-            loading={scenario === "Loading"}
-          />
-          <Text className="text-center text-xs text-slate-500">
-            {APP.copy.phonePrivacyNote}
-          </Text>
-        </>
+
+  async function onVerify() {
+    if (!journey || busy.current || resend.isPending) return;
+    if (!verifiedLogin && code.length !== OTP_LENGTH) {
+      setError(`Enter the ${OTP_LENGTH}-digit verification code.`);
+      return;
+    }
+    busy.current = true;
+    try {
+      if (verifiedLogin) return await confirmSession();
+      setError("");
+      try {
+        await verify.mutateAsync({ phone: journey.phone, otp: code, flow: journey.flow });
+      } catch (failure) {
+        const status = isAxiosError(failure) ? failure.response?.status : undefined;
+        setError(status === 400 || status === 401 ? "We couldn't verify the code. Check it and try again." : "We couldn't reach the server to verify your code. Please try again.");
+        return;
       }
-    >
-      <View className="mb-8 mt-4 h-16 w-16 items-center justify-center rounded-2xl bg-blue-50">
-        <Text accessible={false} className="text-3xl text-primary">
-          #
-        </Text>
-      </View>
-      <Heading
-        eyebrow="ONE QUICK CHECK"
-        title="Verify your number."
-        description={`Enter the code for +91 ••••••${phone.slice(-4) || "••••"}.`}
-      />
-      <Pressable
-        accessibilityRole="button"
-        onPress={back}
-        className="-mt-5 mb-8 min-h-11 justify-center self-start"
-      >
-        <Text className="text-sm font-semibold text-primary">
-          Change number
-        </Text>
+      if (journey.flow === "onboarding") {
+        setJourney({ ...journey, onboardingVerified: true });
+        Keyboard.dismiss();
+        router.replace("/(auth)/onboarding");
+      } else {
+        setVerifiedLogin(true);
+        await confirmSession();
+      }
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  async function onResend() {
+    if (!journey || seconds > 0 || busy.current || verifiedLogin) return;
+    busy.current = true;
+    setError("");
+    setNotice("");
+    try {
+      const result = await resend.mutateAsync(journey.phone);
+      setJourney({ ...journey, resendAt: result.resendAt });
+      setCode("");
+      setNotice("A new verification code has been requested.");
+    } catch {
+      setError("We couldn't resend the code. Please try again.");
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  return (
+    <AuthShell back={back} footer={<Button label={verifiedLogin ? "Check session" : "Verify & continue"} onPress={() => void onVerify()} loading={verify.isPending || session.isPending} disabled={resend.isPending} />}>
+      <Heading eyebrow="ONE QUICK CHECK" title="Verify your number." description={`Enter the code for ${journey.phoneCode} ••••••${journey.displayPhone.slice(-4)}.`} />
+      <Pressable accessibilityRole="button" onPress={back} className="-mt-5 mb-8 min-h-11 justify-center self-start">
+        <Text className="text-sm font-semibold text-primary">Change number</Text>
       </Pressable>
       <View className="gap-3">
-        <Text className="text-sm font-medium text-secondary">
-          Verification code
-        </Text>
-        <TextInput
-          accessibilityLabel="6-digit verification code"
-          value={code}
-          onChangeText={(value) => {
-            setCode(value.replace(/\D/g, "").slice(0, 6));
-            setError("");
-          }}
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          textContentType="oneTimeCode"
-          maxLength={6}
-          placeholder="000000"
-          placeholderTextColor={colors.ui.subtle}
-          selectionColor={colors.primary.DEFAULT}
-          onSubmitEditing={verify}
-          className={`min-h-20 rounded-2xl border bg-slate-50 px-4 py-5 text-center text-3xl font-mono tracking-[12px] text-secondary ${error ? "border-red-500" : "border-slate-200"}`}
-        />
-        {error && (
-          <Text
-            accessibilityLiveRegion="polite"
-            className="text-sm text-red-700"
-          >
-            {error}
-          </Text>
-        )}
-        {scenarioMessages[scenario] && (
-          <Notice error message={scenarioMessages[scenario]!} />
-        )}
-        {resent && (
-          <Text
-            accessibilityLiveRegion="polite"
-            className="text-sm text-slate-500"
-          >
-            Resend preview reset. No SMS was sent.
-          </Text>
-        )}
+        <Text className="text-sm font-medium text-secondary">Verification code</Text>
+        <TextInput accessibilityLabel="6-digit verification code" value={code} onChangeText={(value) => { setCode(value.replace(/\D/g, "").slice(0, OTP_LENGTH)); setError(""); }} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={OTP_LENGTH} placeholder="000000" placeholderTextColor={colors.ui.subtle} selectionColor={colors.primary.DEFAULT} onSubmitEditing={() => void onVerify()} editable={!verifiedLogin && !verify.isPending && !session.isPending} className={`min-h-20 rounded-2xl border bg-slate-50 px-4 py-5 text-center text-3xl font-mono tracking-[12px] text-secondary ${error ? "border-red-500" : "border-slate-200"}`} />
+        {error ? <Notice error message={error} /> : null}
+        {notice ? <Text accessibilityLiveRegion="polite" className="text-sm text-slate-600">{notice}</Text> : null}
       </View>
-      <View className="mt-6 flex-row flex-wrap items-center gap-x-2">
-        <Text className="text-sm text-slate-500">Didn’t get a code?</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: seconds > 0 }}
-          disabled={seconds > 0 || !__DEV__}
-          onPress={() => {
-            setCode("");
-            setError("");
-            setScenario("Default");
-            setResent(true);
-            setResendAt(Date.now() + PREVIEW_RESEND_SECONDS * 1000);
-          }}
-          className="min-h-12 justify-center"
-        >
-          <Text
-            className={`text-sm font-semibold ${seconds > 0 ? "text-slate-500" : "text-primary"}`}
-          >
-            {seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}
-          </Text>
+      {!verifiedLogin && <View className="mt-6 flex-row flex-wrap items-center gap-x-2">
+        <Text className="text-sm text-slate-600">Didn&apos;t get a code?</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: seconds > 0 || resend.isPending || verify.isPending || session.isPending }} disabled={seconds > 0 || resend.isPending || verify.isPending || session.isPending} onPress={() => void onResend()} className="min-h-12 justify-center">
+          <Text className={`text-sm font-semibold ${seconds > 0 ? "text-slate-500" : "text-primary"}`}>{resend.isPending ? "Sending…" : seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}</Text>
         </Pressable>
-      </View>
+      </View>}
     </AuthShell>
   );
 }

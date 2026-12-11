@@ -7,6 +7,7 @@ void SplashScreen.preventAutoHideAsync(); // Keep the splash screen visible whil
 export default function RootLayout() {
   return (
     <AppProviders>
+      {/* Render the index.tsx Redirect inside the Stack */}
       <Stack screenOptions={{ headerShown: false }} />
     </AppProviders>
   );
