@@ -1,10 +1,11 @@
+import { AuthFlow as AuthFlowType } from "@/services/api/auth";
 import { createContext, useState, type PropsWithChildren } from "react";
 
 type Journey = {
   phone: string;
   displayPhone: string;
   phoneCode: string;
-  flow: "login" | "onboarding";
+  flow: AuthFlowType;
   resendAt: number;
   onboardingVerified: boolean;
 };

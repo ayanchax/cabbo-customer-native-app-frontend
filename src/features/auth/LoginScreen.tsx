@@ -36,6 +36,7 @@ export function LoginScreen() {
   const showMismatch = countryAvailable && !dismissedMismatch && isMismatch
 
   async function next() {
+    setRequestError("");
     if (!countryAvailable || requesting.current || !phoneCode) return;
     if (!phone) {
       shake();
@@ -50,7 +51,6 @@ export function LoginScreen() {
       phoneInputRef.current?.focus();
       return;
     }
-    setRequestError("");
     requesting.current = true;
     try {
       const fullPhone = `${phoneCode}${phone}`;
@@ -71,8 +71,16 @@ export function LoginScreen() {
   }
 
   return (
-    <AuthShell showTagline scrollToEndOnKeyboard>
-      <View className="grow">
+    <AuthShell
+      showTagline
+      scrollToEndOnKeyboard
+      footer={
+        <>
+          <RideTypesStrip className="justify-center" />
+          <BrandSignature className="mt-2 mb-2" />
+        </>
+      }
+    >
       <View className="grow justify-center py-4">
         
         <View className="mb-10 gap-3">
@@ -95,7 +103,7 @@ export function LoginScreen() {
         )}
 
         <View className="gap-3">
-          <Text className="text-sm font-medium text-secondary" onPress={() => phoneInputRef.current?.focus()}>
+          <Text disabled={!!requestError || !countryAvailable} className="text-sm font-medium text-secondary disabled:text-slate-400" onPress={() => phoneInputRef.current?.focus()}>
             Mobile number
           </Text>
           <Animated.View style={shakeStyle}>
@@ -126,11 +134,16 @@ export function LoginScreen() {
                 selectionColor={TEXT_INPUT_PROPERTIES.selectionColor}
                 className="min-h-16 min-w-0 flex-1 py-4 text-lg text-secondary"
                 underlineColorAndroid="transparent"
+                // Set disabled if the country is unavailable, so the user cannot enter a phone number until the country is confirmed.
+                editable={countryAvailable}
               />
             </View>
           </Animated.View>
+          {/* /Field validation error */}
           {error ? <Text accessibilityLiveRegion="polite" className="text-sm text-red-700">{error}</Text> : null}
+          {/* API error */}
           {requestError ? <Notice error message={requestError} /> : null}
+          {/* Country unavailability notice */}
           {!countryAvailable && (
             <View className="gap-2">
               <Notice message="We couldn't confirm the country for sign-in. Please try again." />
@@ -145,11 +158,6 @@ export function LoginScreen() {
           <Button label="Continue" loading={otpRequest.isPending} disabled={!countryAvailable} onPress={() => void next()} />
           <LegalAgreementStatement />
         </View>
-        <View className="-mx-6 mt-6 px-6 py-6">
-          <RideTypesStrip className="justify-center" />
-        </View>
-      </View>
-      <BrandSignature className="mt-6 mb-2" />
       </View>
     </AuthShell>
   );

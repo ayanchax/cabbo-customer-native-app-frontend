@@ -1,7 +1,8 @@
 import { Button, Heading, Notice, Text, TextInput } from "@/components";
 import { AuthShell } from "@/features/auth/components";
-import { checkSession, resendOtp, verifyOtp } from "@/services/api/auth";
+import { AuthFlow, checkSession, resendOtp, verifyOtp } from "@/services/api/auth";
 import colors from "@/theme/colors";
+import { SERVER_STATUS_CODES } from "@/utils/serverConstants";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Redirect, router } from "expo-router";
@@ -11,7 +12,7 @@ import { useAuth } from "./hooks";
 
 const OTP_LENGTH = 6;
 
-export  function OtpScreen() {
+export function OtpScreen() {
   const { journey, setJourney } = useAuth();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -19,7 +20,7 @@ export  function OtpScreen() {
   const [seconds, setSeconds] = useState(0);
   const [verifiedLogin, setVerifiedLogin] = useState(false);
   const busy = useRef(false);
-  const verify = useMutation({ mutationFn: ({ phone, otp, flow }: { phone: string; otp: string; flow: "login" | "onboarding" }) => verifyOtp(phone, otp, flow) });
+  const verify = useMutation({ mutationFn: ({ phone, otp, flow }: { phone: string; otp: string; flow: AuthFlow }) => verifyOtp(phone, otp, flow) });
   const resend = useMutation({ mutationFn: resendOtp });
   const session = useMutation({ mutationFn: checkSession });
 
@@ -62,7 +63,7 @@ export  function OtpScreen() {
         await verify.mutateAsync({ phone: journey.phone, otp: code, flow: journey.flow });
       } catch (failure) {
         const status = isAxiosError(failure) ? failure.response?.status : undefined;
-        setError(status === 400 || status === 401 ? "We couldn't verify the code. Check it and try again." : "We couldn't reach the server to verify your code. Please try again.");
+        setError(status === SERVER_STATUS_CODES.BAD_REQUEST || status === SERVER_STATUS_CODES.UNAUTHORIZED ? "We couldn't verify the code. Check it and try again." : "We couldn't reach the server to verify your code. Please try again.");
         return;
       }
       if (journey.flow === "onboarding") {
@@ -104,7 +105,9 @@ export  function OtpScreen() {
       <View className="gap-3">
         <Text className="text-sm font-medium text-secondary">Verification code</Text>
         <TextInput accessibilityLabel="6-digit verification code" value={code} onChangeText={(value) => { setCode(value.replace(/\D/g, "").slice(0, OTP_LENGTH)); setError(""); }} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={OTP_LENGTH} placeholder="000000" placeholderTextColor={colors.ui.subtle} selectionColor={colors.primary.DEFAULT} onSubmitEditing={() => void onVerify()} editable={!verifiedLogin && !verify.isPending && !session.isPending} className={`min-h-20 rounded-2xl border bg-slate-50 px-4 py-5 text-center text-3xl font-mono tracking-[12px] text-secondary ${error ? "border-red-500" : "border-slate-200"}`} />
+        {/* Validation error */}
         {error ? <Notice error message={error} /> : null}
+        {/* Notice - non erroneous messages */}
         {notice ? <Text accessibilityLiveRegion="polite" className="text-sm text-slate-600">{notice}</Text> : null}
       </View>
       {!verifiedLogin && <View className="mt-6 flex-row flex-wrap items-center gap-x-2">

@@ -23,7 +23,7 @@ export function Button({
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      className={`min-h-14 flex-row items-center justify-center gap-3 rounded-2xl px-5 py-4 ${secondary ? "bg-slate-100 active:bg-slate-200" : "bg-primary active:bg-primary-pressed"} ${disabled ? "opacity-40" : ""}`}
+      className={`min-h-14 flex-row items-center justify-center gap-3 rounded-2xl px-5 py-4 ${secondary ? "bg-slate-100 active:bg-slate-200" : "bg-primary active:bg-primary-pressed"} ${disabled ? "opacity-40" : ""} ${loading ? "opacity-80" : ""} `}
     >
       {loading && (
         <ActivityIndicator color={secondary ? colors.secondary : colors.ui.white} />

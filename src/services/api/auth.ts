@@ -3,7 +3,7 @@ import { ENDPOINTS } from "@/utils/constants";
 import { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "@/utils/serverConstants";
 import { isAxiosError } from "axios";
 
-type AuthFlow = "login" | "onboarding";
+export type AuthFlow = "login" | "onboarding";
 type OtpTiming = { resendAt: number };
 const DEFAULT_RESEND_SECONDS = 60; // Matches the current web flow when timing is unavailable.
 
@@ -30,8 +30,8 @@ export async function requestOtp(phone: string): Promise<OtpTiming & { flow: Aut
     return { flow, ...readTiming(data) };
   } catch (error) {
     if (authErrorCode(error) === SERVER_ERROR_CODES.OTP_ALREADY_SENT) return { flow, ...readTiming(undefined) };
-    if (!isAxiosError(error) || error.response?.status !== SERVER_STATUS_CODES.NOT_FOUND) throw error;
-    flow = "onboarding";
+    if (!isAxiosError(error) || error.response?.status !== SERVER_STATUS_CODES.NOT_FOUND) throw error; // Unexpected error, which is not a 404, we will throw it to be handled by the caller.
+    flow = "onboarding"; // Perhaps a 404 Not Found error indicates that the user is not registered, so we will try to initiate onboarding instead.
   }
   try {
     const { data } = await api.post<unknown>(ENDPOINTS.AUTH.INITIATE_ONBOARDING, { phone_number: phone });
