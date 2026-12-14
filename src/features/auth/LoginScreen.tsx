@@ -1,9 +1,9 @@
 import { BrandSignature, Button, CountryFlag, Notice, Text, TextInput } from "@/components";
 import type { TextInputRef } from "@/components/Typography";
-import { AuthShell } from "@/features/auth/components";
 import { LegalAgreementStatement } from "@/features/legal";
 import { RideTypesStrip } from "@/features/ride-options";
 import { useGeographyQuery, useShakeTextInput } from "@/hooks";
+import { AuthLayout } from "@/layouts";
 import { authErrorCode, authRetryAfterSeconds } from "@/services/api/auth";
 import { TEXT_INPUT_PROPERTIES } from "@/theme/properties";
 import { formatCountdown } from "@/utils/common";
@@ -89,7 +89,7 @@ export function LoginScreen() {
   }
 
   return (
-    <AuthShell
+    <AuthLayout
       showTagline
       scrollToEndOnKeyboard
       footer={
@@ -178,6 +178,6 @@ export function LoginScreen() {
           <LegalAgreementStatement />
         </View>
       </View>
-    </AuthShell>
+    </AuthLayout>
   );
 }

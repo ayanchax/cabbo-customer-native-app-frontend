@@ -1,4 +1,4 @@
-import { CustomerContext } from "@/providers";
+import { CustomerContext } from "@/providers/CustomerProvider";
 import { useContext } from "react";
 
 export function useCustomer() {

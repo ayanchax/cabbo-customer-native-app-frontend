@@ -1,7 +1,7 @@
 import { Button, Heading, Notice, Text, TextInput } from "@/components";
 import { TextInputRef } from "@/components/Typography";
-import { AuthShell } from "@/features/auth/components";
 import { useShakeTextInput } from "@/hooks";
+import { AuthLayout } from "@/layouts";
 import { authErrorCode, authRetryAfterSeconds } from "@/services/api/auth";
 import colors from "@/theme/colors";
 import { formatCountdown } from "@/utils/common";
@@ -147,7 +147,7 @@ export function OtpScreen() {
   }
 
   return (
-    <AuthShell back={back} footer={<Button label={verifiedLogin ? "Try again" : "Verify & continue"} onPress={() => void onVerify()} loading={verify.isPending || session.isFetching} disabled={resend.isPending} />} scrollToEndOnKeyboard>
+    <AuthLayout back={back} footer={<Button label={verifiedLogin ? "Try again" : "Verify & continue"} onPress={() => void onVerify()} loading={verify.isPending || session.isFetching} disabled={resend.isPending} />} scrollToEndOnKeyboard>
       <Heading
         title="Verify your number."
         description={
@@ -202,6 +202,6 @@ export function OtpScreen() {
         {cooldownReason && seconds > 0 ? <Notice variant="warn" message={cooldownReason === "rate" ? "You've requested too many codes. You can try again when the timer ends." : "Please wait a moment before requesting another code."} /> : null}
         {resendError ? <Notice variant="error" message={resendError} /> : null}
       </View>}
-    </AuthShell>
+    </AuthLayout>
   );
 }

@@ -1,10 +1,11 @@
 import { Button, Heading, Notice, Text, TextField, TextInput } from "@/components";
-import { AuthShell } from "@/features/auth/components";
+import { AuthLayout } from "@/layouts";
 import { APP } from "@/utils/constants";
 import { Redirect, router } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, View } from "react-native";
 import { useAuth, useCompleteOnboarding, useSessionQuery } from "./hooks";
+
 
 export function OnboardingScreen() {
   const { journey } = useAuth();
@@ -49,7 +50,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <AuthShell footer={<><Button label={completed ? "Check session" : "Let's go"} loading={onboarding.isPending || session.isFetching} onPress={() => void complete()} /><Text className="text-center text-xs leading-5 text-slate-500">{APP.copy.onboardingFooter}</Text></>}>
+    <AuthLayout footer={<><Button label={completed ? "Check session" : "Let's go"} loading={onboarding.isPending || session.isFetching} onPress={() => void complete()} /><Text className="text-center text-xs leading-5 text-slate-500">{APP.copy.onboardingFooter}</Text></>}>
       <View className="mb-8 mt-4 h-16 w-16 items-center justify-center rounded-2xl bg-blue-50"><Text accessible={false} className="text-3xl text-primary">✦</Text></View>
       <Heading eyebrow="NICE TO MEET YOU" title={"What should we\ncall you?"} description={APP.copy.onboardingDescription} />
       <View className="gap-6">
@@ -57,6 +58,6 @@ export function OnboardingScreen() {
         <TextField inputRef={emailRef} label="Email address" optional placeholder="you@example.com" value={email} onChangeText={setEmail} error={submitted && invalidEmail ? "Enter a valid email, or leave this blank." : undefined} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" autoCorrect={false} returnKeyType="done" onSubmitEditing={() => void complete()} editable={!completed} />
         {error ? <Notice variant="error" message={error} /> : null}
       </View>
-    </AuthShell>
+    </AuthLayout>
   );
 }

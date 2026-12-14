@@ -5,7 +5,7 @@ import { useEffect, useRef, type ComponentRef, type PropsWithChildren, type Reac
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-export function AuthShell({
+export function AuthLayout({
   children,
   back,
   footer,
