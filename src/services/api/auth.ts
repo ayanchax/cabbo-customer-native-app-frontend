@@ -11,7 +11,10 @@ function readTiming(data: unknown): OtpTiming {
   if (data && typeof data === "object" && "resend_interval_seconds" in data &&
       typeof data.resend_interval_seconds === "number" && Number.isFinite(data.resend_interval_seconds) &&
       data.resend_interval_seconds >= 0 && "last_sent_at" in data && typeof data.last_sent_at === "string") {
-    const sentAt = Date.parse(data.last_sent_at);
+    // The backend sends UTC even when its timestamp has no timezone suffix.
+    const timestamp = data.last_sent_at;
+    const hasTimezone = /(?:z|[+-]\d{2}:?\d{2})$/i.test(timestamp);
+    const sentAt = Date.parse(hasTimezone ? timestamp : `${timestamp}Z`);
     if (Number.isFinite(sentAt)) return { resendAt: sentAt + data.resend_interval_seconds * 1000 };
   }
   return { resendAt: Date.now() + DEFAULT_RESEND_SECONDS * 1000 };

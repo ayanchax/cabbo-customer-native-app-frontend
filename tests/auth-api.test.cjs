@@ -19,6 +19,7 @@ function loadApi(responses) {
   vm.runInNewContext(js, { exports, require(name) {
     if (name === "@/services/api/client") return { api };
     if (name === "@/utils/constants") return { ENDPOINTS: endpoints };
+    if (name === "@/utils/serverConstants") return { SERVER_ERROR_CODES: { OTP_ALREADY_SENT: "OTP_ALREADY_SENT" }, SERVER_STATUS_CODES: { NOT_FOUND: 404 } };
     if (name === "axios") return { isAxiosError: (value) => value?.isAxiosError === true };
     throw new Error(`Unexpected import: ${name}`);
   }, Date, Error });
@@ -40,6 +41,16 @@ test("returning customer initiation sends the phone once", async () => {
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "/login/initiate");
   assert.equal(calls[0].body.phone_number, "test-phone");
+});
+
+test("OTP timestamps without an offset are interpreted as UTC", async () => {
+  const { service } = loadApi([{ resend_interval_seconds: 60, last_sent_at: "2026-01-01T00:00:00" }]);
+  assert.equal((await service.requestOtp("test-phone")).resendAt, Date.parse("2026-01-01T00:01:00Z"));
+});
+
+test("OTP timestamps with an explicit negative offset retain it", async () => {
+  const { service } = loadApi([{ resend_interval_seconds: 60, last_sent_at: "2026-01-01T00:00:00-05:00" }]);
+  assert.equal((await service.resendOtp("test-phone")).resendAt, Date.parse("2026-01-01T05:01:00Z"));
 });
 
 test("only a 404 falls back to onboarding", async () => {

@@ -1,4 +1,5 @@
 import { Text } from "@/components/Typography";
+import type { ReactNode } from "react";
 import { View, type TextProps } from "react-native";
 
 export function Heading({
@@ -7,9 +8,9 @@ export function Heading({
   description,
   eyebrowProps,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
-  description: string;
+  description: ReactNode;
   eyebrowProps?: {
     "aria-label"?: string;
     "aria-hidden"?: boolean;
@@ -34,6 +35,7 @@ export function Heading({
   return (
     <View className="mb-8 gap-3">
       {/* Eyebrow with accessibility role set to text */}
+      {eyebrow && (
       <Text
         className="text-xs font-semibold tracking-[2px] text-primary"
         {...textProps}
@@ -42,6 +44,7 @@ export function Heading({
       >
         {eyebrow}
       </Text>
+      )}
       {/* Header title with default accessibility role as "header" */}
       <Text
         accessibilityRole="header"

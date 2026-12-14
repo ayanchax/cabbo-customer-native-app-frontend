@@ -1,4 +1,5 @@
 import { Text, TextInput } from "@/components/Typography";
+import { Notice } from "@/components/Notice";
 import { TEXT_INPUT_PROPERTIES } from "@/theme/properties";
 import { useState, type ComponentRef, type Ref } from "react";
 import { View, type TextInputProps } from "react-native";
@@ -38,11 +39,7 @@ export function TextField({
         }}
         className={`min-h-14 rounded-2xl border bg-slate-50 px-4 py-4 text-base text-secondary ${error ? "border-red-500" : focused ? "border-primary" : "border-slate-200"}`}
       />
-      {error && (
-        <Text accessibilityLiveRegion="polite" className="text-sm text-red-700">
-          {error}
-        </Text>
-      )}
+      {error ? <Notice variant="error" message={error} /> : null}
     </View>
   );
 }

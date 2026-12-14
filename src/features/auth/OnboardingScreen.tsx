@@ -56,7 +56,7 @@ export function OnboardingScreen() {
       <View className="gap-6">
         <TextField label="Your name" placeholder="Full name" value={name} onChangeText={setName} error={submitted && !name.trim() ? "Please enter your name." : undefined} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={100} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} editable={!completed} />
         <TextField inputRef={emailRef} label="Email address" optional placeholder="you@example.com" value={email} onChangeText={setEmail} error={submitted && invalidEmail ? "Enter a valid email, or leave this blank." : undefined} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" autoCorrect={false} returnKeyType="done" onSubmitEditing={() => void complete()} editable={!completed} />
-        {error ? <Notice error message={error} /> : null}
+        {error ? <Notice variant="error" message={error} /> : null}
       </View>
     </AuthShell>
   );

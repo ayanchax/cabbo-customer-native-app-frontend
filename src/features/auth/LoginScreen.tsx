@@ -62,9 +62,9 @@ export function LoginScreen() {
       const code = authErrorCode(requestFailure);
       const status = isAxiosError(requestFailure) ? requestFailure.response?.status : undefined;
       if (code === SERVER_ERROR_CODES.ALREADY_LOGGED_IN) setRequestError("You're already signed in on another device. Please log out there first.");
-      else if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) setRequestError("Too many requests. Please wait a little before trying again.");
+      else if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) setRequestError("Too many attempts. Please wait a while and try again.");
       else if (status === SERVER_STATUS_CODES.BAD_REQUEST) setRequestError("Please check your mobile number and try again.");
-      else setRequestError("We couldn't send a verification code. Please try again.");
+      else setRequestError("We couldn't send your verification code. Please try again.");
     } finally {
       requesting.current = false;
     }
@@ -95,7 +95,7 @@ export function LoginScreen() {
         {showMismatch && (
           <View className="mb-6">
             <Notice
-              message={`Looks like you're outside ${countryName}. ${APP.name} currently operates in ${countryName} - please use a mobile number from ${countryName}.`}
+              message={`You may be outside ${countryName}. ${APP.name} currently operates in ${countryName}, so please use a mobile number from ${countryName}.`}
               onDismiss={() => setDismissedMismatch(true)}
               dismissLabel="Dismiss country notice"
             />
@@ -140,13 +140,13 @@ export function LoginScreen() {
             </View>
           </Animated.View>
           {/* /Field validation error */}
-          {error ? <Text accessibilityLiveRegion="polite" className="text-sm text-red-700">{error}</Text> : null}
+          {error ? <Notice variant="error" message={error} /> : null}
           {/* API error */}
-          {requestError ? <Notice error message={requestError} /> : null}
+          {requestError ? <Notice variant="error" message={requestError} /> : null}
           {/* Country unavailability notice */}
           {!countryAvailable && (
             <View className="gap-2">
-              <Notice message="We couldn't confirm the country for sign-in. Please try again." />
+              <Notice message="We couldn't load the country code. Please try again." />
               <Pressable accessibilityRole="button" accessibilityState={{ disabled: serverGeographyFetching }} disabled={serverGeographyFetching} onPress={() => { void retryServerGeography(); }} className="min-h-11 self-start justify-center">
                 <Text className="text-sm font-semibold text-primary">{serverGeographyFetching ? "Checking country…" : "Try again"}</Text>
               </Pressable>

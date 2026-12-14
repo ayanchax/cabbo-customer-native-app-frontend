@@ -11,7 +11,7 @@ import { useAuth } from "../auth";
 export function CompleteScreen() {
   const session = useQuery({ queryKey: ["auth", "session"], queryFn: checkSession, retry: false, staleTime: 0 });
   if (session.isPending || session.isFetching) return <AuthShell><ActivityIndicator accessibilityLabel="Checking session" color={colors.primary.DEFAULT} /></AuthShell>;
-  if (session.isError) return <AuthShell footer={<Button label="Try again" onPress={() => { void session.refetch(); }} loading={session.isFetching} />}><Notice error message="We couldn't confirm your session. Please try again." /></AuthShell>;
+  if (session.isError) return <AuthShell footer={<Button label="Try again" onPress={() => { void session.refetch(); }} loading={session.isFetching} />}><Notice variant="error" message="We couldn't confirm your session. Please try again." /></AuthShell>;
   if (!session.data) return <Redirect href="/(auth)/login" />;
   return <AuthShell><View className="flex-1 justify-center py-12"><Heading eyebrow="WELCOME" title="You're signed in." description="Your Cabbo session is active. The home screen is coming soon." /></View></AuthShell>;
 }
