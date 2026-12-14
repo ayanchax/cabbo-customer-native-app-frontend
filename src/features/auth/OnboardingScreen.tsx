@@ -1,12 +1,10 @@
 import { Button, Heading, Notice, Text, TextField, TextInput } from "@/components";
 import { AuthShell } from "@/features/auth/components";
-import { checkSession, completeOnboarding } from "@/services/api/auth";
 import { APP } from "@/utils/constants";
-import { useMutation } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, View } from "react-native";
-import { useAuth } from "./hooks";
+import { useAuth, useCompleteOnboarding, useSessionQuery } from "./hooks";
 
 export function OnboardingScreen() {
   const { journey } = useAuth();
@@ -17,8 +15,8 @@ export function OnboardingScreen() {
   const [error, setError] = useState("");
   const busy = useRef(false);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const onboarding = useMutation({ mutationFn: ({ phone, name, email }: { phone: string; name: string; email: string }) => completeOnboarding(phone, name, email) });
-  const session = useMutation({ mutationFn: checkSession });
+  const onboarding = useCompleteOnboarding();
+  const session = useSessionQuery({ enabled: false });
   const invalidEmail = email.trim() !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   if (!journey || journey.flow !== "onboarding" || !journey.onboardingVerified) return <Redirect href="/(auth)/login" />;
@@ -39,7 +37,8 @@ export function OnboardingScreen() {
           return;
         }
       }
-      if (!await session.mutateAsync()) throw new Error("Session not confirmed");
+      const result = await session.refetch({ throwOnError: true });
+      if (!result.data) throw new Error("Session not confirmed");
       Keyboard.dismiss();
       router.replace("/(auth)/complete");
     } catch {
@@ -50,7 +49,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <AuthShell footer={<><Button label={completed ? "Check session" : "Let's go"} loading={onboarding.isPending || session.isPending} onPress={() => void complete()} /><Text className="text-center text-xs leading-5 text-slate-500">{APP.copy.onboardingFooter}</Text></>}>
+    <AuthShell footer={<><Button label={completed ? "Check session" : "Let's go"} loading={onboarding.isPending || session.isFetching} onPress={() => void complete()} /><Text className="text-center text-xs leading-5 text-slate-500">{APP.copy.onboardingFooter}</Text></>}>
       <View className="mb-8 mt-4 h-16 w-16 items-center justify-center rounded-2xl bg-blue-50"><Text accessible={false} className="text-3xl text-primary">✦</Text></View>
       <Heading eyebrow="NICE TO MEET YOU" title={"What should we\ncall you?"} description={APP.copy.onboardingDescription} />
       <View className="gap-6">

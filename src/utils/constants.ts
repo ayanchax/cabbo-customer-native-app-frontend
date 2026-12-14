@@ -122,6 +122,7 @@ export const DEFAULT_GEOGRAPHY = {
     currency_international_name: "Indian Rupee",
     timezone: "Asia/Kolkata",
     utc_offset: "+05:30",
+    mobile_number_length: 10,
 };
 
 export const TRIP_STATUS = {

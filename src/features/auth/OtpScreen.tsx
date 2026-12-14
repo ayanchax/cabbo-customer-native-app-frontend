@@ -2,17 +2,17 @@ import { Button, Heading, Notice, Text, TextInput } from "@/components";
 import { TextInputRef } from "@/components/Typography";
 import { AuthShell } from "@/features/auth/components";
 import { useShakeTextInput } from "@/hooks";
-import { authErrorCode, AuthFlow, checkSession, resendOtp, verifyOtp } from "@/services/api/auth";
+import { authErrorCode, authRetryAfterSeconds } from "@/services/api/auth";
 import colors from "@/theme/colors";
 import { formatCountdown } from "@/utils/common";
+import { ONE_SECOND_MS } from "@/utils/dateTimeConstants";
 import { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "@/utils/serverConstants";
-import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Redirect, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useAuth } from "./hooks";
+import { useAuth, useResendOtp, useSessionQuery, useVerifyOtp } from "./hooks";
 
 const OTP_LENGTH = 6;
 
@@ -23,7 +23,10 @@ export function OtpScreen() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [seconds, setSeconds] = useState(0);
+  const [resendError, setResendError] = useState("");
+  const [cooldownReason, setCooldownReason] = useState<"rate" | "tooSoon" | null>(null);
+  const [remainingMs, setRemainingMs] = useState(() => Math.max(0, (journey?.resendAt ?? 0) - Date.now()));
+  const seconds = Math.ceil(remainingMs / ONE_SECOND_MS);
   const [verifiedLogin, setVerifiedLogin] = useState(false);
   const codeInputRef = useRef<TextInputRef>(null);
   const [focused, setFocused] = useState(false);
@@ -32,15 +35,15 @@ export function OtpScreen() {
 
 
   const busy = useRef(false);
-  const verify = useMutation({ mutationFn: ({ phone, otp, flow }: { phone: string; otp: string; flow: AuthFlow }) => verifyOtp(phone, otp, flow) });
-  const resend = useMutation({ mutationFn: resendOtp });
-  const session = useMutation({ mutationFn: checkSession });
+  const verify = useVerifyOtp();
+  const resend = useResendOtp();
+  const session = useSessionQuery({ enabled: false });
 
   useEffect(() => {
 
-    const update = () => setSeconds(Math.max(0, Math.ceil(((journey?.resendAt ?? 0) - Date.now()) / 1000)));
+    const update = () => setRemainingMs(Math.max(0, (journey?.resendAt ?? 0) - Date.now()));
     update();
-    const timer = setInterval(update, 1000);
+    const timer = setInterval(update, ONE_SECOND_MS);
     return () => clearInterval(timer);
   }, [journey?.resendAt]);
 
@@ -58,7 +61,8 @@ export function OtpScreen() {
   async function confirmSession() {
     setError("");
     try {
-      if (!await session.mutateAsync()) throw new Error("Session not confirmed"); // caught below at catch to handle the error.
+      const result = await session.refetch({ throwOnError: true });
+      if (!result.data) throw new Error("Session not confirmed");
       Keyboard.dismiss();
       router.replace("/(auth)/complete");
     } catch {
@@ -118,24 +122,36 @@ export function OtpScreen() {
   }
 
   async function onResend() {
-    if (!journey || seconds > 0 || busy.current || verifiedLogin) return;
+    if (!journey || Date.now() < journey.resendAt || busy.current || verifiedLogin) return;
     busy.current = true;
     setError("");
     setNotice("");
+    setResendError("");
+    setCooldownReason(null);
     try {
       const result = await resend.mutateAsync(journey.phone);
       setJourney({ ...journey, resendAt: result.resendAt });
       setCode("");
       setNotice("A new code is on its way. Please check your phone.");
-    } catch {
-      setError("We couldn't resend the code. Please try again.");
+    } catch (failure) {
+      const errorCode = authErrorCode(failure);
+      const isRateLimit = errorCode === SERVER_ERROR_CODES.OTP_RATE_LIMITED || (isAxiosError(failure) && failure.response?.status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS);
+      if (isRateLimit || errorCode === SERVER_ERROR_CODES.OTP_RESEND_TOO_SOON) {
+        const retryAfter = authRetryAfterSeconds(failure);
+        const resendAt = Date.now() + retryAfter * ONE_SECOND_MS; //ms
+        setRemainingMs(retryAfter * ONE_SECOND_MS);
+        setJourney({ ...journey, resendAt });
+        setCooldownReason(isRateLimit ? "rate" : "tooSoon");
+      } else {
+        setResendError("We couldn't resend the code. Please try again.");
+      }
     } finally {
       busy.current = false;
     }
   }
 
   return (
-    <AuthShell back={back} footer={<Button label={verifiedLogin ? "Try again" : "Verify & continue"} onPress={() => void onVerify()} loading={verify.isPending || session.isPending} disabled={resend.isPending} />} scrollToEndOnKeyboard>
+    <AuthShell back={back} footer={<Button label={verifiedLogin ? "Try again" : "Verify & continue"} onPress={() => void onVerify()} loading={verify.isPending || session.isFetching} disabled={resend.isPending} />} scrollToEndOnKeyboard>
       <Heading
         title="Verify your number."
         description={
@@ -167,23 +183,28 @@ export function OtpScreen() {
               placeholderTextColor={colors.ui.subtle}
               selectionColor={colors.primary.DEFAULT}
               onSubmitEditing={() => void onVerify()}
-              editable={!verifiedLogin && !verify.isPending && !session.isPending}
+              editable={!verifiedLogin && !verify.isPending && !session.isFetching}
               underlineColorAndroid="transparent"
               className="min-h-20 min-w-0 flex-1 py-5 text-center text-3xl font-mono tracking-[12px] text-secondary"
             />
           </View>
         </Animated.View>
 
-        {/* Validation error */}
+        {/* Validation and API error */}
         {error ? <Notice variant="error" message={error} /> : null}
         {/* Notice - non erroneous messages */}
         {notice && seconds > 0 ? <Notice autoDismiss variant="success" message={notice} onDismiss={() => setNotice("")} /> : null}
       </View>
-      {!verifiedLogin && <View className="mt-6 flex-row flex-wrap items-center gap-x-2">
+      {!verifiedLogin && <View className="mt-6 gap-3">
+        <View className="flex-row flex-wrap items-center gap-x-2">
         <Text className="text-sm text-slate-600">Didn&apos;t get a code?</Text>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: seconds > 0 || resend.isPending || verify.isPending || session.isPending }} disabled={seconds > 0 || resend.isPending || verify.isPending || session.isPending} onPress={() => void onResend()} className="min-h-12 justify-center">
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: seconds > 0 || resend.isPending || verify.isPending || session.isFetching }} disabled={seconds > 0 || resend.isPending || verify.isPending || session.isFetching} onPress={() => void onResend()} className="min-h-12 justify-center">
           <Text className={`text-sm font-semibold ${seconds > 0 ? "text-slate-500" : "text-primary"}`}>{resend.isPending ? "Sending…" : seconds > 0 ? `Resend in ${formatCountdown(seconds)}` : "Resend code"}</Text>
         </Pressable>
+        </View>
+        {/* Cooldown notice and resend error are mutually exclusive */}
+        {cooldownReason && seconds > 0 ? <Notice variant="warn" message={cooldownReason === "rate" ? "You've requested too many codes. You can try again when the timer ends." : "Please wait a moment before requesting another code."} /> : null}
+        {resendError ? <Notice variant="error" message={resendError} /> : null}
       </View>}
     </AuthShell>
   );

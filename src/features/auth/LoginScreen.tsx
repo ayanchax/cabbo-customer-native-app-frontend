@@ -4,17 +4,18 @@ import { AuthShell } from "@/features/auth/components";
 import { LegalAgreementStatement } from "@/features/legal";
 import { RideTypesStrip } from "@/features/ride-options";
 import { useGeographyQuery, useShakeTextInput } from "@/hooks";
-import { authErrorCode, requestOtp } from "@/services/api/auth";
+import { authErrorCode, authRetryAfterSeconds } from "@/services/api/auth";
 import { TEXT_INPUT_PROPERTIES } from "@/theme/properties";
+import { formatCountdown } from "@/utils/common";
 import { APP, DEFAULT_GEOGRAPHY } from "@/utils/constants";
+import { ONE_SECOND_MS } from "@/utils/dateTimeConstants";
 import { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "@/utils/serverConstants";
-import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useAuth } from "./hooks/useAuth";
+import { useAuth, useRequestOtp } from "./hooks";
 
 
 export function LoginScreen() {
@@ -28,7 +29,17 @@ export function LoginScreen() {
   const requesting = useRef(false);
   const { shake, shakeStyle } = useShakeTextInput();
   const [requestError, setRequestError] = useState("");
-  const otpRequest = useMutation({ mutationFn: requestOtp });
+  const [retryAt, setRetryAt] = useState(0);
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  const otpRequest = useRequestOtp();
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const update = () => setRetrySeconds(Math.max(0, Math.ceil((retryAt - Date.now()) / ONE_SECOND_MS)));
+    update();
+    const timer = setInterval(update, ONE_SECOND_MS);
+    return () => clearInterval(timer);
+  }, [retryAt]);
 
   const countryName = typeof serverGeographyData.country_name === "string" ? serverGeographyData.country_name.trim() : "";
   const phoneCode = typeof serverGeographyData.phone_code === "string" ? serverGeographyData.phone_code.trim() : "";
@@ -37,17 +48,17 @@ export function LoginScreen() {
 
   async function next() {
     setRequestError("");
-    if (!countryAvailable || requesting.current || !phoneCode) return;
+    if (!countryAvailable || requesting.current || !phoneCode || Date.now() < retryAt) return;
     if (!phone) {
       shake();
-      setError("Enter your mobile number.");
+      setError(`Enter your ${countryName} mobile number.`);
       phoneInputRef.current?.focus();
       return;
     }
-    // Match the current web input check; the backend remains authoritative.
-    if (serverGeographyData.country_code === DEFAULT_GEOGRAPHY.country_code && phone.length !== 10) {
+    // Match the current web input check; the backend still remains authoritative. This is just a safety net client check to avoid unnecessary API calls and user frustration.
+    if (serverGeographyData.country_code === DEFAULT_GEOGRAPHY.country_code && phone.length !== DEFAULT_GEOGRAPHY.mobile_number_length) {
       shake();
-      setError("Enter your 10-digit mobile number.");
+      setError(`Enter your ${DEFAULT_GEOGRAPHY.mobile_number_length}-digit ${countryName} mobile number.`);
       phoneInputRef.current?.focus();
       return;
     }
@@ -61,8 +72,15 @@ export function LoginScreen() {
     } catch (requestFailure) {
       const code = authErrorCode(requestFailure);
       const status = isAxiosError(requestFailure) ? requestFailure.response?.status : undefined;
-      if (code === SERVER_ERROR_CODES.ALREADY_LOGGED_IN) setRequestError("You're already signed in on another device. Please log out there first.");
-      else if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) setRequestError("Too many attempts. Please wait a while and try again.");
+      if (code === SERVER_ERROR_CODES.ALREADY_LOGGED_IN) {
+        // We will later do the device switching consent here as we did in web.
+        setRequestError("You're already signed in on another device. Please log out there first.");
+      }
+      else if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) {
+        const retryAfter = authRetryAfterSeconds(requestFailure); //seconds
+        setRetryAt(Date.now() + retryAfter * ONE_SECOND_MS);
+        setRetrySeconds(Math.ceil(retryAfter));
+      }
       else if (status === SERVER_STATUS_CODES.BAD_REQUEST) setRequestError("Please check your mobile number and try again.");
       else setRequestError("We couldn't send your verification code. Please try again.");
     } finally {
@@ -141,8 +159,9 @@ export function LoginScreen() {
           </Animated.View>
           {/* /Field validation error */}
           {error ? <Notice variant="error" message={error} /> : null}
-          {/* API error */}
+          {/* requestError(API error) and retrySeconds are mutually exclusive */}
           {requestError ? <Notice variant="error" message={requestError} /> : null}
+          {retrySeconds > 0 ? <Notice variant="warn" message="Too many code requests. Please wait before trying again." /> : null}
           {/* Country unavailability notice */}
           {!countryAvailable && (
             <View className="gap-2">
@@ -155,7 +174,7 @@ export function LoginScreen() {
         </View>
 
         <View className="mt-8 gap-5">
-          <Button label="Continue" loading={otpRequest.isPending} disabled={!countryAvailable} onPress={() => void next()} />
+          <Button label={retrySeconds > 0 ? `Try again in ${formatCountdown(retrySeconds)}` : "Continue"} loading={otpRequest.isPending} disabled={!countryAvailable || retrySeconds > 0} onPress={() => void next()} secondary={retrySeconds > 0} />
           <LegalAgreementStatement />
         </View>
       </View>

@@ -19,10 +19,11 @@ function loadApi(responses) {
   vm.runInNewContext(js, { exports, require(name) {
     if (name === "@/services/api/client") return { api };
     if (name === "@/utils/constants") return { ENDPOINTS: endpoints };
+    if (name === "@/utils/dateTimeConstants") return { ONE_SECOND_MS: 1000 };
     if (name === "@/utils/serverConstants") return { SERVER_ERROR_CODES: { OTP_ALREADY_SENT: "OTP_ALREADY_SENT" }, SERVER_STATUS_CODES: { NOT_FOUND: 404 } };
     if (name === "axios") return { isAxiosError: (value) => value?.isAxiosError === true };
     throw new Error(`Unexpected import: ${name}`);
-  }, Date, Error });
+  }, Date, Error, __DEV__: false });
   return { service: exports, calls };
 }
 
@@ -35,22 +36,22 @@ function httpError(status, error_code) {
 
 test("returning customer initiation sends the phone once", async () => {
   const { service, calls } = loadApi([{ resend_interval_seconds: 60, last_sent_at: "2026-01-01T00:00:00Z" }]);
+  const before = Date.now();
   const result = await service.requestOtp("test-phone");
+  const after = Date.now();
   assert.equal(result.flow, "login");
-  assert.equal(result.resendAt, Date.parse("2026-01-01T00:01:00Z"));
+  assert.ok(result.resendAt >= before + 60000 && result.resendAt <= after + 60000);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "/login/initiate");
   assert.equal(calls[0].body.phone_number, "test-phone");
 });
 
-test("OTP timestamps without an offset are interpreted as UTC", async () => {
-  const { service } = loadApi([{ resend_interval_seconds: 60, last_sent_at: "2026-01-01T00:00:00" }]);
-  assert.equal((await service.requestOtp("test-phone")).resendAt, Date.parse("2026-01-01T00:01:00Z"));
-});
-
-test("OTP timestamps with an explicit negative offset retain it", async () => {
-  const { service } = loadApi([{ resend_interval_seconds: 60, last_sent_at: "2026-01-01T00:00:00-05:00" }]);
-  assert.equal((await service.resendOtp("test-phone")).resendAt, Date.parse("2026-01-01T05:01:00Z"));
+test("resend uses the server interval from response receipt, independent of server time", async () => {
+  const { service } = loadApi([{ resend_interval_seconds: 90, last_sent_at: "2026-01-01T00:00:00-05:00" }]);
+  const before = Date.now();
+  const result = await service.resendOtp("test-phone");
+  const after = Date.now();
+  assert.ok(result.resendAt >= before + 90000 && result.resendAt <= after + 90000);
 });
 
 test("only a 404 falls back to onboarding", async () => {
@@ -64,8 +65,32 @@ test("only a 404 falls back to onboarding", async () => {
 
 test("already sent OTP proceeds without a second request", async () => {
   const { service, calls } = loadApi([httpError(400, "OTP_ALREADY_SENT")]);
-  assert.equal((await service.requestOtp("test-phone")).flow, "login");
+  const result = await service.requestOtp("test-phone");
+  assert.equal(result.flow, "login");
   assert.equal(calls.length, 1);
+});
+
+test("rate-limit retry duration uses the response or a safe fallback", () => {
+  const { service } = loadApi([]);
+  const error = httpError(429, "OTP_RATE_LIMITED");
+  error.response.data.retry_after_seconds = 3120;
+  assert.equal(service.authRetryAfterSeconds(error), 3120);
+  error.response.data.retry_after_seconds = -1;
+  assert.equal(service.authRetryAfterSeconds(error), 60);
+  assert.equal(service.authRetryAfterSeconds(new Error("network")), 60);
+});
+
+test("login propagates a forced 429 and does not initiate onboarding", async () => {
+  const error = httpError(429, "OTP_RATE_LIMITED");
+  error.response.data.retry_after_seconds = 125;
+  const { service, calls } = loadApi([error]);
+  await assert.rejects(service.requestOtp("test-phone"), (failure) => {
+    assert.equal(failure, error);
+    assert.equal(service.authErrorCode(failure), "OTP_RATE_LIMITED");
+    assert.equal(service.authRetryAfterSeconds(failure), 125);
+    return true;
+  });
+  assert.deepEqual(calls.map((call) => call.url), ["/login/initiate"]);
 });
 
 test("verify and onboarding use their respective endpoint payloads", async () => {

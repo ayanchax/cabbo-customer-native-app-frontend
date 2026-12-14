@@ -1,2 +1,2 @@
-export { BootstrapScreen, CompleteScreen, SessionExpiredScreen } from "./UtilityScreens";
+export { CompleteScreen, SessionExpiredScreen } from "./UtilityScreens";
 
