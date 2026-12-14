@@ -6,3 +6,5 @@ export { Text, TextInput } from "./Typography";
 export { AppLogo } from "./AppLogo";
 export { CountryFlag } from "./CountryFlag";
 export { BrandSignature } from "./BrandSignature";
+export { Loading } from "./Loading";
+export { ErrorState } from "./ErrorState";

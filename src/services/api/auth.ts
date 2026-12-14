@@ -73,7 +73,12 @@ export async function completeOnboarding(phone: string, name: string, email: str
 }
 
 export async function checkSession(): Promise<boolean> {
-  const { data } = await api.get<unknown>(ENDPOINTS.CUSTOMER.IS_LOGGED_IN);
-  if (typeof data !== "boolean") throw new Error("Unexpected session response");
-  return data;
+  try {
+    const { data } = await api.get<unknown>(ENDPOINTS.CUSTOMER.IS_LOGGED_IN);
+    if (typeof data !== "boolean") throw new Error("Unexpected session response");
+    return data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === SERVER_STATUS_CODES.UNAUTHORIZED) return false;
+    throw error;
+  }
 }

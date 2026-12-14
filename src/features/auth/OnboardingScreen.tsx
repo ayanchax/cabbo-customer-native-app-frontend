@@ -40,7 +40,7 @@ export function OnboardingScreen() {
       const result = await session.refetch({ throwOnError: true });
       if (!result.data) throw new Error("Session not confirmed");
       Keyboard.dismiss();
-      router.replace("/(auth)/complete");
+      router.replace("/(welcome)/home");
     } catch {
       setError("We couldn't confirm your session. Please try again.");
     } finally {

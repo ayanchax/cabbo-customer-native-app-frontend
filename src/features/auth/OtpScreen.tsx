@@ -47,10 +47,6 @@ export function OtpScreen() {
     return () => clearInterval(timer);
   }, [journey?.resendAt]);
 
-
-
-
-
   if (!journey) return <Redirect href="/(auth)/login" />;
 
   const back = () => {
@@ -64,7 +60,7 @@ export function OtpScreen() {
       const result = await session.refetch({ throwOnError: true });
       if (!result.data) throw new Error("Session not confirmed");
       Keyboard.dismiss();
-      router.replace("/(auth)/complete");
+      router.replace("/(welcome)/home");
     } catch {
       setError("We couldn't finish signing you in. Please try again.");
     }

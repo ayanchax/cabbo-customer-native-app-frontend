@@ -20,7 +20,7 @@ function loadApi(responses) {
     if (name === "@/services/api/client") return { api };
     if (name === "@/utils/constants") return { ENDPOINTS: endpoints };
     if (name === "@/utils/dateTimeConstants") return { ONE_SECOND_MS: 1000 };
-    if (name === "@/utils/serverConstants") return { SERVER_ERROR_CODES: { OTP_ALREADY_SENT: "OTP_ALREADY_SENT" }, SERVER_STATUS_CODES: { NOT_FOUND: 404 } };
+    if (name === "@/utils/serverConstants") return { SERVER_ERROR_CODES: { OTP_ALREADY_SENT: "OTP_ALREADY_SENT" }, SERVER_STATUS_CODES: { NOT_FOUND: 404, UNAUTHORIZED: 401 } };
     if (name === "axios") return { isAxiosError: (value) => value?.isAxiosError === true };
     throw new Error(`Unexpected import: ${name}`);
   }, Date, Error, __DEV__: false });
@@ -106,4 +106,6 @@ test("session check requires an explicit boolean", async () => {
   assert.equal(await loadApi([true]).service.checkSession(), true);
   assert.equal(await loadApi([false]).service.checkSession(), false);
   await assert.rejects(loadApi([{}]).service.checkSession());
+  assert.equal(await loadApi([httpError(401)]).service.checkSession(), false);
+  await assert.rejects(loadApi([httpError(500)]).service.checkSession());
 });

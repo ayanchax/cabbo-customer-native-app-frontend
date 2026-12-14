@@ -1,0 +1,1 @@
+export { useCustomerProfileQuery } from "./useCustomerProfileQuery";
