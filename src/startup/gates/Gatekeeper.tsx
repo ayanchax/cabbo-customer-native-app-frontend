@@ -2,6 +2,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, type PropsWithChildren } from "react";
 import { FontGate } from "./FontGate";
 import { GeographyGate } from "./GeographyGate";
+import { NetworkGate } from "./NetworkGate";
 
 
 const hideSplashScreen = async () => {
@@ -19,9 +20,11 @@ export function Gatekeeper({ children }: PropsWithChildren) {
 
   return (
     <FontGate onError={handleStartupError}>
-      <GeographyGate>
-        <StartupReady>{children}</StartupReady>
-      </GeographyGate>
+      <NetworkGate onOffline={handleStartupError}>
+        <GeographyGate>
+          <StartupReady>{children}</StartupReady>
+        </GeographyGate>
+      </NetworkGate>
     </FontGate>
   );
 }

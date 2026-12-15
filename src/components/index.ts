@@ -8,4 +8,5 @@ export { CountryFlag } from "./CountryFlag";
 export { BrandSignature } from "./BrandSignature";
 export { Loading } from "./Loading";
 export { ErrorState } from "./ErrorState";
+export { OfflineState } from "./OfflineState";
 export { Hint } from "./Hint";
