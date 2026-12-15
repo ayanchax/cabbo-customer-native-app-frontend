@@ -5,6 +5,7 @@ import { AuthLayout } from "@/layouts";
 import { authErrorCode, authRetryAfterSeconds } from "@/services/api/auth";
 import colors from "@/theme/colors";
 import { formatCountdown } from "@/utils/common";
+import { EXPO_ROUTES } from "@/utils/constants";
 import { ONE_SECOND_MS } from "@/utils/dateTimeConstants";
 import { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "@/utils/serverConstants";
 import { isAxiosError } from "axios";
@@ -19,7 +20,7 @@ const OTP_LENGTH = 6;
 
 
 export function OtpScreen() {
-  const { journey, setJourney } = useAuth();
+  const { journey, setJourney, setPhoneDraft } = useAuth();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -47,11 +48,12 @@ export function OtpScreen() {
     return () => clearInterval(timer);
   }, [journey?.resendAt]);
 
-  if (!journey) return <Redirect href="/(auth)/login" />;
+  if (!journey) return <Redirect href={EXPO_ROUTES.LOGIN} />;
 
   const back = () => {
+    setPhoneDraft(journey.displayPhone);
     setJourney(null);
-    router.replace("/(auth)/login");
+    router.replace(EXPO_ROUTES.LOGIN);
   };
 
   async function confirmSession() {
@@ -60,13 +62,14 @@ export function OtpScreen() {
       const result = await session.refetch({ throwOnError: true });
       if (!result.data) throw new Error("Session not confirmed");
       Keyboard.dismiss();
-      router.replace("/(welcome)/home");
+      router.replace(EXPO_ROUTES.HOME);
     } catch {
       setError("We couldn't finish signing you in. Please try again.");
     }
   }
 
   async function onVerify() {
+     
     if (!journey || busy.current || resend.isPending) return;
     if (!verifiedLogin && code.length === 0) {
       setError("Enter the verification code.");
@@ -91,10 +94,10 @@ export function OtpScreen() {
 
         const isVerificationError =
           status === SERVER_STATUS_CODES.BAD_REQUEST ||
-          status === SERVER_STATUS_CODES.UNAUTHORIZED;
+          status === SERVER_STATUS_CODES.UNAUTHORIZED 
 
         const message = isVerificationError
-          ? authErrorCode(failure) === SERVER_ERROR_CODES.OTP_INVALID
+          ? authErrorCode(failure) === SERVER_ERROR_CODES.OTP_INVALID 
             ? "That code isn't right. Please check it and try again."
             : "We couldn't verify your code. Please check it and try again."
           : "We couldn't verify your code right now. Please try again.";
@@ -107,7 +110,7 @@ export function OtpScreen() {
       if (journey.flow === "onboarding") {
         setJourney({ ...journey, onboardingVerified: true });
         Keyboard.dismiss();
-        router.replace("/(auth)/onboarding");
+        router.replace(EXPO_ROUTES.ONBOARDING);
       } else {
         setVerifiedLogin(true);
         await confirmSession();
@@ -147,7 +150,26 @@ export function OtpScreen() {
   }
 
   return (
-    <AuthLayout back={back} footer={<Button label={verifiedLogin ? "Try again" : "Verify & continue"} onPress={() => void onVerify()} loading={verify.isPending || session.isFetching} disabled={resend.isPending} />} scrollToEndOnKeyboard>
+    <AuthLayout
+      back={back}
+      footer={
+        <Button
+          label={
+            verify.isPending
+              ? "Verifying..."
+              : session.isFetching
+                ? "Signing you in..."
+                : journey.onboardingVerified || journey.flow === "onboarding"
+                  ? "Verify & continue"
+                  : "Verify & continue"
+          }
+          onPress={() => void onVerify()}
+          loading={verify.isPending || session.isFetching}
+          disabled={resend.isPending || (!verifiedLogin && code.length < OTP_LENGTH)}
+        />
+      }
+      scrollToEndOnKeyboard
+    >
       <Heading
         title="Verify your number."
         description={
@@ -166,8 +188,9 @@ export function OtpScreen() {
           <View className={`min-h-16 flex-row items-center rounded-2xl border bg-slate-50 px-4 ${error ? "border-red-500" : focused ? "border-primary" : "border-slate-200"}`}>
             <TextInput
               ref={codeInputRef}
-              accessibilityLabel="6-digit verification code"
+              accessibilityLabel={`${OTP_LENGTH}-digit verification code`}
               value={code}
+              autoFocus
               onChangeText={(value) => { setCode(value.replace(/\D/g, "").slice(0, OTP_LENGTH)); setError(""); }}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
@@ -193,10 +216,10 @@ export function OtpScreen() {
       </View>
       {!verifiedLogin && <View className="mt-6 gap-3">
         <View className="flex-row flex-wrap items-center gap-x-2">
-        <Text className="text-sm text-slate-600">Didn&apos;t get a code?</Text>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: seconds > 0 || resend.isPending || verify.isPending || session.isFetching }} disabled={seconds > 0 || resend.isPending || verify.isPending || session.isFetching} onPress={() => void onResend()} className="min-h-12 justify-center">
-          <Text className={`text-sm font-semibold ${seconds > 0 ? "text-slate-500" : "text-primary"}`}>{resend.isPending ? "Sending…" : seconds > 0 ? `Resend in ${formatCountdown(seconds)}` : "Resend code"}</Text>
-        </Pressable>
+          <Text className="text-sm text-slate-600">Didn&apos;t get a code?</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: seconds > 0 || resend.isPending || verify.isPending || session.isFetching }} disabled={seconds > 0 || resend.isPending || verify.isPending || session.isFetching} onPress={() => void onResend()} className="min-h-12 justify-center">
+            <Text className={`text-sm font-semibold ${seconds > 0 ? "text-slate-500" : "text-primary"}`}>{resend.isPending ? "Sending…" : seconds > 0 ? `Resend in ${formatCountdown(seconds)}` : "Resend code"}</Text>
+          </Pressable>
         </View>
         {/* Cooldown notice and resend error are mutually exclusive */}
         {cooldownReason && seconds > 0 ? <Notice variant="warn" message={cooldownReason === "rate" ? "You've requested too many codes. You can try again when the timer ends." : "Please wait a moment before requesting another code."} /> : null}

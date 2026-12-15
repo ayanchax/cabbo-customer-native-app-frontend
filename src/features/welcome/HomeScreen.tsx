@@ -2,6 +2,7 @@
 import { Button, Heading, Notice } from "@/components";
 import { useCustomer, useLogoutCustomer } from "@/features/profile/hooks";
 import { BasicLayout } from "@/layouts";
+import { EXPO_ROUTES } from "@/utils/constants";
 import { router } from "expo-router";
 import { View } from "react-native";
 
@@ -14,7 +15,7 @@ export function HomeScreen() {
     async function onLogout() {
         try {
             await logout.mutateAsync();
-            router.replace("/(auth)/login");
+            router.replace(EXPO_ROUTES.LOGIN);
         } catch {
             // Keep the user on this screen and allow another attempt.
         }

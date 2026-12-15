@@ -1,6 +1,7 @@
 import { ErrorState, Loading } from "@/components";
 import { useSessionQuery } from "@/features/auth/hooks";
 import colors from "@/theme/colors";
+import { EXPO_ROUTES } from "@/utils/constants";
 import { Redirect } from "expo-router";
 import { ShieldQuestion } from "lucide-react-native";
 import { View } from "react-native";
@@ -33,5 +34,5 @@ export default function Index() {
     </SafeAreaView>;
   }
 
-  return <Redirect href={session.data ? "/(welcome)/home" : "/(auth)/login"} />;
+  return <Redirect href={session.data ? EXPO_ROUTES.HOME : EXPO_ROUTES.LOGIN} />;
 }

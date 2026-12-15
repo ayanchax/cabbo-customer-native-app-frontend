@@ -155,6 +155,18 @@ export const REFUND_STATUS = {
     SUCCESS: "success",
 }
 
+export const EXPO_ROUTES={
+    LOGIN:"/(auth)/login",
+    OTP:"/(auth)/otp",
+    ONBOARDING:"/(auth)/onboarding",
+    HOME:"/(welcome)/home",
+} as const;
+
+export const MAXLENGTH={
+    EMAIL:255,
+    NAME:100
+}
+
 export { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "./serverConstants";
 
 

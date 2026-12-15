@@ -13,11 +13,14 @@ type Journey = {
 type AuthFlow = {
   journey: Journey | null;
   setJourney: (journey: Journey | null) => void;
+  phoneDraft: string;
+  setPhoneDraft: (phone: string) => void; // Used for remembering the phone number when user navigates back from otp screen via back arrow or change number function.
 };
 
 export const AuthFlowContext = createContext<AuthFlow | null>(null);
 
 export function AuthFlowProvider({ children }: PropsWithChildren) {
   const [journey, setJourney] = useState<Journey | null>(null);
-  return <AuthFlowContext.Provider value={{ journey, setJourney }}>{children}</AuthFlowContext.Provider>;
+  const [phoneDraft, setPhoneDraft] = useState("");
+  return <AuthFlowContext.Provider value={{ journey, setJourney, phoneDraft, setPhoneDraft }}>{children}</AuthFlowContext.Provider>;
 }

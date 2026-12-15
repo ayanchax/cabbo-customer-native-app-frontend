@@ -2,6 +2,7 @@ import { ErrorState, Loading } from "@/components";
 import { useCustomerProfileQuery } from "@/features/profile/hooks/query/useCustomerProfileQuery";
 import type { CustomerProfile } from "@/services/api";
 import colors from "@/theme/colors";
+import { EXPO_ROUTES } from "@/utils/constants";
 import { SERVER_STATUS_CODES } from "@/utils/serverConstants";
 import { isAxiosError } from "axios";
 import { Redirect } from "expo-router";
@@ -20,8 +21,10 @@ export function CustomerProvider({ children }: PropsWithChildren) {
   }
   if (profile.isError) {
     if (isAxiosError(profile.error) && profile.error.response?.status === SERVER_STATUS_CODES.UNAUTHORIZED) {
-      return <Redirect href="/(auth)/login" />;
+      // /Redirect to login if the user is not authorized (e.g., token expired or invalid)
+      return <Redirect href={EXPO_ROUTES.LOGIN} />;
     }
+    // Show an error state if there was an issue fetching the profile for any other reason
     return <SafeAreaView className="flex-1 bg-white">
       <ErrorState message="We couldn't load your profile. Please try again."
         onRetry={() => { void profile.refetch(); }}

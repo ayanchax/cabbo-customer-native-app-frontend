@@ -7,7 +7,7 @@ import { AuthLayout } from "@/layouts";
 import { authErrorCode, authRetryAfterSeconds } from "@/services/api/auth";
 import { TEXT_INPUT_PROPERTIES } from "@/theme/properties";
 import { formatCountdown } from "@/utils/common";
-import { APP, DEFAULT_GEOGRAPHY } from "@/utils/constants";
+import { APP, DEFAULT_GEOGRAPHY, EXPO_ROUTES } from "@/utils/constants";
 import { ONE_SECOND_MS } from "@/utils/dateTimeConstants";
 import { SERVER_ERROR_CODES, SERVER_STATUS_CODES } from "@/utils/serverConstants";
 import { isAxiosError } from "axios";
@@ -19,8 +19,8 @@ import { useAuth, useRequestOtp } from "./hooks";
 
 
 export function LoginScreen() {
-  const { setJourney } = useAuth();
-  const [phone, setPhone] = useState("");
+  const { setJourney, phoneDraft } = useAuth();
+  const [phone, setPhone] = useState(phoneDraft);
   const { serverGeographyData, hasServerGeography, isMismatch, serverGeographyFetching, retryServerGeography } = useGeographyQuery();
   const [error, setError] = useState("");
   const [focused, setFocused] = useState(false);
@@ -68,7 +68,7 @@ export function LoginScreen() {
       const result = await otpRequest.mutateAsync(fullPhone);
       setJourney({ phone: fullPhone, displayPhone: phone, phoneCode, flow: result.flow, resendAt: result.resendAt, onboardingVerified: false });
       Keyboard.dismiss();
-      router.push("/(auth)/otp");
+      router.push(EXPO_ROUTES.OTP);
     } catch (requestFailure) {
       const code = authErrorCode(requestFailure);
       const status = isAxiosError(requestFailure) ? requestFailure.response?.status : undefined;
@@ -140,6 +140,7 @@ export function LoginScreen() {
                   setPhone(value.replace(/\D/g, ""));
                   setError("");
                 }}
+                // No auto focus, as we do not want the user to feel overwhelmed by arriving at the first login screen
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 placeholder="Mobile number"
