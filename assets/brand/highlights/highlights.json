@@ -1,0 +1,82 @@
+[
+  {
+    "id": "scheduled",
+    "image": "scheduled.webp",
+    "label": "PLAN AHEAD",
+    "title": "Scheduled Rides. Thoughtfully Planned.",
+    "description": "Pre-book airport, hourly and outstation trips with clear fares.",
+    "backgroundColor": "#E9FAF6",
+    "accentColor": "#087B70",
+    "order":1
+  },
+  {
+    "id": "fares",
+    "image": "fares.webp",
+    "label": "TRUST FIRST",
+    "title": "No Surprises. Just Fair Fares.",
+    "description": "Know your fare upfront. No post-booking surge. Applicable extra charges follow trip terms.",
+    "backgroundColor": "#EAF9EF",
+    "accentColor": "#14763D",
+    "order":3
+  },
+  {
+    "id": "drivers",
+    "image": "drivers.webp",
+    "label": "TRUST AND SAFETY",
+    "title": "Drivers You Can Trust.",
+    "description": "Verified, professional drivers committed to your comfort and safety.",
+    "backgroundColor": "#EDF5FF",
+    "accentColor": "#245BA6",
+    "order":4
+  },
+  {
+    "id": "airport",
+    "image": "airport.webp",
+    "label": "AIRPORT SPECIALIST",
+    "title": "On Time Airport Rides.",
+    "description": "Reliable airport pickups and drops, planned around your schedule.",
+    "backgroundColor": "#EAF4FF",
+    "accentColor": "#245BA6",
+    "order":5
+  },
+  {
+    "id": "city",
+    "image": "city.webp",
+    "label": "EVERYDAY MADE EASY",
+    "title": "Your City. Your Schedule.",
+    "description": "Hourly cabs for errands, shopping, dining and sightseeing.",
+    "backgroundColor": "#FFF7EC",
+    "accentColor": "#B54D12",
+    "order":2
+  },
+  {
+    "id": "outstation",
+    "image": "outstation.webp",
+    "label": "ESCAPE THE ROUTINE",
+    "title": "Weekend Plans? Let’s Go!",
+    "description": "Comfortable outstation rides for vacations, family trips and weekend getaways.",
+    "backgroundColor": "#EAF9F3",
+    "accentColor": "#087B70",
+    "order":6
+  },
+  {
+    "id": "premium",
+    "image": "premium.webp",
+    "label": "PREMIUM EXPERIENCE",
+    "title": "Every Ride Feels Premium.",
+    "description": "Clean, well-equipped AC cabs with professional drivers.",
+    "backgroundColor": "#F0F3F8",
+    "accentColor": "#465A78",
+    "order":7
+  },
+  {
+    "id": "meet-greet",
+    "image": "meet-greet.webp",
+    "label": "MEET & GREET",
+    "title": "A Personal Welcome.",
+    "description": "Name placards for easy airport pickup. T&C apply.",
+    "backgroundColor": "#F3EEFF",
+    "accentColor": "#7139B5",
+    "order":8
+  }
+]

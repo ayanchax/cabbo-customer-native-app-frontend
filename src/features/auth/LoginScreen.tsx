@@ -95,7 +95,7 @@ export function LoginScreen() {
       footer={
         <>
           <RideTypesStrip className="justify-center" />
-          <BrandSignature className="mt-2 mb-2" />
+          <BrandSignature compact className="mt-2 mb-2" />
         </>
       }
     >
@@ -166,9 +166,9 @@ export function LoginScreen() {
           {/* Country unavailability notice */}
           {!countryAvailable && (
             <View className="gap-2">
-              <Notice message="We couldn't load the country code. Please try again." />
+              <Notice message="We couldn't get things ready for sign-in. Please try again." />
               <Pressable accessibilityRole="button" accessibilityState={{ disabled: serverGeographyFetching }} disabled={serverGeographyFetching} onPress={() => { void retryServerGeography(); }} className="min-h-11 self-start justify-center">
-                <Text className="text-sm font-semibold text-primary">{serverGeographyFetching ? "Checking country…" : "Try again"}</Text>
+                <Text className="text-sm font-semibold text-primary">{serverGeographyFetching ? "Checking…" : "Try again"}</Text>
               </Pressable>
             </View>
           )}

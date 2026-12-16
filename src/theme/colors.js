@@ -6,6 +6,18 @@ module.exports = {
   },
   secondary: "#111827",
   accent: "#F59E0B",
+  brandCab: {
+    wheelWell: "#5c5f60",
+    body: "#e4e2dc",
+    highlight: "#f3f2ec",
+    tailLight: "#ad2125",
+    headLight: "#f6f1e1",
+    lightTrim: "#ffeecc",
+    windows: "#313156",
+    detail: "#c0bdba",
+    wheelCenter: "#e3e1db",
+    tire: "#2a2b2a",
+  },
   ui: {
     white: "#FFFFFF",
     muted: "#64748B",

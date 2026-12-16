@@ -20,6 +20,7 @@ export const APP = {
         outsideIndiaNotice: `It looks like you're accessing ${APP_NAME} from outside India. You can sign in with an Indian mobile number (+91).`,
         sessionExpiredDescription: `Your session has expired. Verify your mobile number again to continue with ${APP_NAME}.`,
         accountUnavailable: `We can't sign in to this account right now. Please contact ${APP_NAME} support.`,
+        brandHighlight:`Airport, local and outstation rides, planned around you.`
     },
 } as const;
 
@@ -92,7 +93,14 @@ export const TRIP_TYPES =
     AIRPORT_DROPOFF: "airport_drop", // drop to airport from any pickup location, also known airport transfers
     OUTSTATION: "outstation", // long-distance multi day trips outside the city, also known as outstation or inter-city rides   
     LOCAL: "local", // short-distance same day trips within the city, also known as point-to-point or intra-city rides or hourly rentals
-}
+} as const;
+
+// Home groups both backend airport trip types into one customer-facing choice.
+export const RIDE_TYPES = [
+    { tripTypes: [TRIP_TYPES.AIRPORT_PICKUP, TRIP_TYPES.AIRPORT_DROPOFF], title: "Airport transfer", shortName: "Airport", description: "To or from the airport" , summary:"Rides to and from the airport, scheduled around your journey."},
+    { tripTypes: [TRIP_TYPES.LOCAL], title: "Local rental", shortName: "Rental", description: "A car for your time in the city", summary:"Hourly rental for city travel. Flexible for errands, meetings, and sightseeing within city limits." },
+    { tripTypes: [TRIP_TYPES.OUTSTATION], title: "Outstation", shortName: "Outstation", description: "Travel beyond the city" , summary:"Multi-day intercity travel. Ideal for business, leisure, or family trips outside your city."},
+] as const;
 
 export const CAB_TYPES = {
     HATCHBACK: "Hatchback",
@@ -159,7 +167,7 @@ export const EXPO_ROUTES={
     LOGIN:"/(auth)/login",
     OTP:"/(auth)/otp",
     ONBOARDING:"/(auth)/onboarding",
-    HOME:"/(welcome)/home",
+    HOME:"/(welcome)/(tabs)/home",
 } as const;
 
 export const MAXLENGTH={

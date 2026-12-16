@@ -1,40 +1,74 @@
-
-import { Button, Heading, Notice } from "@/components";
+import { BrandFeatureHighlights, BrandSignature, Text } from "@/components";
 import { useCustomer, useLogoutCustomer } from "@/features/profile/hooks";
+import { RideTypesList } from "@/features/ride-options";
 import { BasicLayout } from "@/layouts";
+import colors from "@/theme/colors";
+import { getTimeGreeting, pickRandom } from "@/utils/common";
 import { EXPO_ROUTES } from "@/utils/constants";
 import { router } from "expo-router";
+import { CalendarDays } from "lucide-react-native";
+import { useState } from "react";
 import { View } from "react-native";
 
+const HOME_HEADLINES = [
+  "Planning a ride?",
+  "Where are you headed?",
+  "Where to next?",
+  "Ready for your next ride?",
+] as const;
+
 export function HomeScreen() {
-    const logout = useLogoutCustomer();
-    // Destructuring the customer data from the context using the custom hook
-    const { customer } = useCustomer();
+  const logout = useLogoutCustomer();
+  const { customer } = useCustomer();
+  const firstName = customer?.name?.trim().split(/\s+/)[0];
+  const greeting = getTimeGreeting();
+  const [headline] = useState(() => pickRandom(HOME_HEADLINES));
 
-
-    async function onLogout() {
-        try {
-            await logout.mutateAsync();
-            router.replace(EXPO_ROUTES.LOGIN);
-        } catch {
-            // Keep the user on this screen and allow another attempt.
-        }
+  async function onLogout() {
+    try {
+      await logout.mutateAsync();
+      router.replace(EXPO_ROUTES.LOGIN);
+    } catch {
+      // Keep the user on this screen and allow another attempt.
     }
+  }
 
-    return <BasicLayout>
-        <View className="flex-1 justify-center px-6 py-12">
-            <Heading eyebrow="WELCOME" title="You're signed in." description="Your Cabbo session is active. The home screen is coming soon." />
-            {/* Customer information */}
-            {customer ? (
-                <View className="mb-4">
-                    <Notice variant="info" message={`Welcome back, ${customer.name}!`} />
-                </View>
-            ) : null}
-            {/* Temporal logout for testing the complete authentication flow */}
-            {logout.isError ? <View className="mb-4"><Notice variant="error" message="We couldn't sign you out. Please try again." /></View> : null}
-            <Button label="Sign out" loading={logout.isPending} onPress={() => void onLogout()} secondary />
+  return (
+    <BasicLayout showTagline={false}>
+      <View className="px-3 pb-4 pt-6">
+        <View className="mb-6">
+          <Text className="text-xl text-slate-500">{greeting.text}{firstName ? `, ${firstName}` : ""} {greeting.emoji}</Text>
+          <Text accessibilityRole="header" className="mt-2 text-3xl font-semibold text-secondary">
+            {headline}
+          </Text>
+          <Text className="mt-3 text-base leading-6 text-slate-500">
+            Plan your ride ahead of time.
+          </Text>
         </View>
+
+        <View className="mb-6 flex-row items-center gap-2">
+          <CalendarDays size={18} color={colors.primary.DEFAULT} strokeWidth={1.8} accessible={false} />
+          <Text className="text-base font-semibold text-secondary">Book a scheduled ride</Text>
+        </View>
+
+        <RideTypesList compact />
+        <View className="mt-10">
+          <BrandFeatureHighlights />
+        </View>
+
+        <BrandSignature className="mt-4 mb-4" />
+
+
+        {/* Enable need basis and remove after profile feature is built */}
+        {/* <View className="mt-12">
+          {logout.isError && (
+            <View className="mb-4">
+              <Notice variant="error" message="We couldn't sign you out. Please try again." />
+            </View>
+          )}
+          <Button label="Sign out" loading={logout.isPending} onPress={() => void onLogout()} secondary />
+        </View> */}
+      </View>
     </BasicLayout>
-
-
+  );
 }

@@ -1,0 +1,1 @@
+Eight 800 × 500 WebP illustrations. Render copy from highlights.json as native text; use static require() mappings in Metro. Images are illustrative, not actual vehicle photos. Placard terms apply. No sample fare is advertised. Some illustrations are upscaled from the supplied artwork or generated contact sheet. Verify visual fidelity on target devices.
