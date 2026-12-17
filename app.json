@@ -3,15 +3,17 @@
     "name": "cabbo",
     "slug": "cabbo",
     "version": "1.0.0",
+    "description": "Cabbo is a scheduled cab booking app for airport transfers, local hourly rentals and outstation trips, offering transparent pricing, verified drivers and no surge pricing after booking.",
     "orientation": "portrait",
     "icon": "./assets/images/cabbo-app-icon.png",
     "scheme": "cabbo",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/cabbo-app-icon.png"
+        "foregroundImage": "./assets/images/cabbo-android-adaptive-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.cabbo"
     },
     "web": {
       "output": "server",
@@ -22,7 +24,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/cabbo-app-icon.png",
+          "image": "./assets/images/cabbo-splash-transparent.png",
           "imageWidth": 200
         }
       ]
