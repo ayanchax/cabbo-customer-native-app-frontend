@@ -86,7 +86,7 @@ export function OtpScreen() {
       if (verifiedLogin) return await confirmSession(); // If the user has already verified the OTP, we will just check the session.
       setError("");
       try {
-        await verify.mutateAsync({ phone: journey.phone, otp: code, flow: journey.flow });
+        await verify.mutateAsync({ phone: journey.phone, otp: code, flow: journey.flow, switchSession: journey.switchSession });
       } catch (failure) {
         const status = isAxiosError(failure)
           ? failure.response?.status

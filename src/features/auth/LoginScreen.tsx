@@ -15,7 +15,8 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useAuth, useRequestOtp } from "./hooks";
+import { DeviceSwitchPrompt } from "./DeviceSwitchPrompt";
+import { useAuth, useDeviceSwitch, useRequestOtp } from "./hooks";
 
 
 export function LoginScreen() {
@@ -32,6 +33,9 @@ export function LoginScreen() {
   const [retryAt, setRetryAt] = useState(0);
   const [retrySeconds, setRetrySeconds] = useState(0);
   const otpRequest = useRequestOtp();
+  const deviceSwitch = useDeviceSwitch();
+  const [switchPhone, setSwitchPhone] = useState<{ phone: string; displayPhone: string; phoneCode: string } | null>(null);
+  const [switchError, setSwitchError] = useState("");
 
   useEffect(() => {
     if (!retryAt) return;
@@ -73,8 +77,9 @@ export function LoginScreen() {
       const code = authErrorCode(requestFailure);
       const status = isAxiosError(requestFailure) ? requestFailure.response?.status : undefined;
       if (code === SERVER_ERROR_CODES.ALREADY_LOGGED_IN) {
-        // We will later do the device switching consent here as we did in web.
-        setRequestError("You're already signed in on another device. Please log out there first.");
+        Keyboard.dismiss();
+        setSwitchError("");
+        setSwitchPhone({ phone: `${phoneCode}${phone}`, displayPhone: phone, phoneCode });
       }
       else if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) {
         const retryAfter = authRetryAfterSeconds(requestFailure); //seconds
@@ -83,6 +88,31 @@ export function LoginScreen() {
       }
       else if (status === SERVER_STATUS_CODES.BAD_REQUEST) setRequestError("Please check your mobile number and try again.");
       else setRequestError("We couldn't send your verification code. Please try again.");
+    } finally {
+      requesting.current = false;
+    }
+  }
+
+  async function confirmDeviceSwitch() {
+    if (!switchPhone || requesting.current) return;
+    requesting.current = true;
+    setSwitchError("");
+    try {
+      const result = await deviceSwitch.mutateAsync(switchPhone.phone);
+      setJourney({ ...switchPhone, flow: "login", resendAt: result.resendAt, onboardingVerified: false, switchSession: true });
+      setSwitchPhone(null);
+      router.push(EXPO_ROUTES.OTP);
+    } catch (failure) {
+      const code = authErrorCode(failure);
+      const status = isAxiosError(failure) ? failure.response?.status : undefined;
+      if (status === SERVER_STATUS_CODES.TOO_MANY_REQUESTS || code === SERVER_ERROR_CODES.OTP_RATE_LIMITED) {
+        const retryAfter = authRetryAfterSeconds(failure);
+        setRetryAt(Date.now() + retryAfter * ONE_SECOND_MS);
+        setRetrySeconds(Math.ceil(retryAfter));
+        setSwitchPhone(null);
+      } else {
+        setSwitchError("We couldn't continue on this device. Please try again.");
+      }
     } finally {
       requesting.current = false;
     }
@@ -99,6 +129,7 @@ export function LoginScreen() {
         </>
       }
     >
+      <DeviceSwitchPrompt visible={!!switchPhone} pending={deviceSwitch.isPending} error={switchError} onCancel={() => setSwitchPhone(null)} onConfirm={() => void confirmDeviceSwitch()} />
       <View className="grow justify-center py-4">
         
         <View className="mb-10 gap-3">

@@ -64,8 +64,22 @@ export async function resendOtp(phone: string): Promise<OtpTiming> {
   return readTiming(data);
 }
 
-export async function verifyOtp(phone: string, otp: string, flow: AuthFlow): Promise<void> {
-  await api.post(flow === "login" ? ENDPOINTS.AUTH.LOGIN_WITH_OTP : ENDPOINTS.AUTH.VERIFY_ONBOARDING_WITH_OTP, { phone_number: phone, otp });
+export async function requestDeviceSwitch(phone: string): Promise<OtpTiming> {
+  try {
+    const { data } = await api.post<unknown>(ENDPOINTS.AUTH.SWITCH_DEVICE, { phone_number: phone, consent: true });
+    return readTiming(data);
+  } catch (error) {
+    if (authErrorCode(error) === SERVER_ERROR_CODES.OTP_ALREADY_SENT) return readTiming(undefined);
+    throw error;
+  }
+}
+
+export async function verifyOtp(phone: string, otp: string, flow: AuthFlow, switchSession = false): Promise<void> {
+  await api.post(flow === "login" ? ENDPOINTS.AUTH.LOGIN_WITH_OTP : ENDPOINTS.AUTH.VERIFY_ONBOARDING_WITH_OTP, {
+    phone_number: phone,
+    otp,
+    ...(flow === "login" && switchSession ? { switch_session: true } : {}),
+  });
 }
 
 export async function completeOnboarding(phone: string, name: string, email: string): Promise<void> {

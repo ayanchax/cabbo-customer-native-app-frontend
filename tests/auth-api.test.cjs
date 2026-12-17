@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 const ts = require("typescript");
 
-const endpoints = { AUTH: { INITIATE_LOGIN: "/login/initiate", INITIATE_ONBOARDING: "/onboard/initiate", RESEND_OTP: "/resend", LOGIN_WITH_OTP: "/login", VERIFY_ONBOARDING_WITH_OTP: "/onboard/verify", ONBOARD_AND_LOGIN: "/onboard" }, CUSTOMER: { IS_LOGGED_IN: "/session" } };
+const endpoints = { AUTH: { INITIATE_LOGIN: "/login/initiate", INITIATE_ONBOARDING: "/onboard/initiate", RESEND_OTP: "/resend", LOGIN_WITH_OTP: "/login", SWITCH_DEVICE: "/login/switch", VERIFY_ONBOARDING_WITH_OTP: "/onboard/verify", ONBOARD_AND_LOGIN: "/onboard" }, CUSTOMER: { IS_LOGGED_IN: "/session" } };
 
 function loadApi(responses) {
   const calls = [];
@@ -100,6 +100,33 @@ test("verify and onboarding use their respective endpoint payloads", async () =>
   await service.completeOnboarding("test-phone", "Test", "");
   assert.deepEqual(calls.map((call) => call.url), ["/login", "/onboard/verify", "/onboard"]);
   assert.equal(calls[2].body.email, null);
+});
+
+test("device switching sends consent and carries the switch flag only into login verification", async () => {
+  const { service, calls } = loadApi([{ resend_interval_seconds: 90 }, {}, {}, {}]);
+  const before = Date.now();
+  const result = await service.requestDeviceSwitch("test-phone");
+  assert.ok(result.resendAt >= before + 90000);
+  assert.equal(calls[0].url, "/login/switch");
+  assert.equal(calls[0].body.phone_number, "test-phone");
+  assert.equal(calls[0].body.consent, true);
+  await service.verifyOtp("test-phone", "123456", "login", true);
+  await service.verifyOtp("test-phone", "123456", "login");
+  await service.verifyOtp("test-phone", "123456", "onboarding", true);
+  assert.equal(calls[1].body.switch_session, true);
+  assert.equal("switch_session" in calls[2].body, false);
+  assert.equal("switch_session" in calls[3].body, false);
+});
+
+test("device switch accepts an already-sent code and propagates other failures", async () => {
+  const existing = loadApi([httpError(400, "OTP_ALREADY_SENT")]);
+  const before = Date.now();
+  const result = await existing.service.requestDeviceSwitch("test-phone");
+  assert.ok(result.resendAt >= before + 60000);
+  assert.equal(existing.calls.length, 1);
+  const failure = httpError(429, "OTP_RATE_LIMITED");
+  const limited = loadApi([failure]);
+  await assert.rejects(limited.service.requestDeviceSwitch("test-phone"), (error) => error === failure);
 });
 
 test("session check requires an explicit boolean", async () => {

@@ -8,6 +8,7 @@ type Journey = {
   flow: AuthFlowType;
   resendAt: number;
   onboardingVerified: boolean;
+  switchSession?: boolean;
 };
 
 type AuthFlow = {

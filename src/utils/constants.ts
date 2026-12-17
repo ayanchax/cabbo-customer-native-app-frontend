@@ -35,6 +35,7 @@ export const ENDPOINTS = {
         ONBOARD_AND_LOGIN: `${API_VERSION}/auth/onboard`,
         INITIATE_LOGIN: `${API_VERSION}/auth/login/initiate`,
         LOGIN_WITH_OTP: `${API_VERSION}/auth/login`,
+        SWITCH_DEVICE: `${API_VERSION}/auth/login/switch`,
         RESEND_OTP: `${API_VERSION}/auth/resend-otp`,
     },
     GEOGRAPHY: {
