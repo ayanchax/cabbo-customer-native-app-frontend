@@ -9,12 +9,12 @@ export function BasicLayout({
   children,
   back,
   title, // can be string or a react node
-  subtitle, // string
+  subtitle, // can be string or a react node
   footer,
   overlay,
   scrollToEndOnKeyboard = false,
   showTagline = true,
-}: PropsWithChildren<{ back?: () => void; title?: ReactNode; subtitle?: string; footer?: ReactNode; overlay?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
+}: PropsWithChildren<{ back?: () => void; title?: ReactNode; subtitle?: ReactNode; footer?: ReactNode; overlay?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keyboardVisible = useRef(false);
 
@@ -56,7 +56,9 @@ export function BasicLayout({
                     {typeof title === "string" ? (
                       <Text accessibilityRole="header" className="text-2xl font-semibold text-secondary">{title}</Text>
                     ) : title}
-                    {subtitle && <Text className="mt-1 text-sm text-slate-700">{subtitle}</Text>}
+                    {subtitle != null && (typeof subtitle === "string" ? (
+                      <Text className="mt-1 text-sm text-slate-700">{subtitle}</Text>
+                    ) : <View className="mt-1">{subtitle}</View>)}
                   </View>
                 )}
               </View>

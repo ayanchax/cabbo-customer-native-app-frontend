@@ -8,6 +8,7 @@ export { Heading } from "./Heading";
 export { Hint } from "./Hint";
 export * from "./icons/cabs";
 export { Loading } from "./Loading";
+export { LocationMarker } from "./LocationMarker";
 export { Notice } from "./Notice";
 export { OfflineState } from "./OfflineState";
 export { TextField } from "./TextField";

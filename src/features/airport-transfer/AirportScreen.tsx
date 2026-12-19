@@ -5,9 +5,9 @@ import { BasicLayout } from "@/layouts";
 import colors from "@/theme/colors";
 import { EXPO_ROUTES, TRIP_TYPES } from "@/utils/constants";
 import { router } from "expo-router";
-import { CircleAlert } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { CircleAlert, PlaneLanding, PlaneTakeoff } from "lucide-react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { Keyboard, Pressable, View, type GestureResponderEvent } from "react-native";
 import { AirportSearch } from "./components/AirportSearch";
 import { AirportDirection, airportDirections } from "./constants";
 import { useAirportsQuery } from "./hooks/query/useAirportsQuery";
@@ -18,6 +18,8 @@ const AirportIcon = rideTypeIcons[TRIP_TYPES.AIRPORT_DROPOFF]; // use any airpor
 
 export function AirportScreen() {
   const [direction, setDirection] = useState<AirportDirection | null>(TRIP_TYPES.AIRPORT_DROPOFF);
+  const [selectingAirport, setSelectingAirport] = useState(false);
+  const airportFieldRef = useRef<ComponentRef<typeof View>>(null);
   const { clientGeographyData, hasClientGeography } = useGeographyQuery();
   const city = hasClientGeography && typeof clientGeographyData.city === "string"
     ? clientGeographyData.city.trim() || undefined
@@ -32,14 +34,31 @@ export function AirportScreen() {
     else router.replace(EXPO_ROUTES.HOME);
   }
 
-  return (
-    <BasicLayout back={goBack} title={(
-      <View className="flex-row items-center gap-2">
-        <Text accessibilityRole="header" className="text-2xl font-semibold text-secondary">Airport transfer</Text>
-        <AirportIcon accessible={false} size={20} color={colors.primary.DEFAULT} strokeWidth={1.7} />
+  function handleTouchOutside(event: GestureResponderEvent) {
+    if (selectingAirport) {
+      const { pageX, pageY } = event.nativeEvent;
+      airportFieldRef.current?.measure((_x, _y, width, height, left, top) => {
+        if (pageX < left || pageX > left + width || pageY < top || pageY > top + height) {
+          setSelectingAirport(false);
+          Keyboard.dismiss();
+        }
+      });
+    }
+    return false;
+  }
 
+  return (
+    <View className="flex-1" onStartShouldSetResponderCapture={handleTouchOutside}>
+    <BasicLayout back={goBack} title="Airport transfer" subtitle={direction ? (
+      <View className="flex-row items-center gap-1">
+        {direction === TRIP_TYPES.AIRPORT_DROPOFF ? (
+          <PlaneTakeoff accessible={false} size={16} color={colors.primary.DEFAULT} strokeWidth={1.7} />
+        ) : (
+          <PlaneLanding accessible={false} size={16} color={colors.primary.DEFAULT} strokeWidth={1.7} />
+        )}
+        <Text className="text-sm text-slate-700">{direction === TRIP_TYPES.AIRPORT_DROPOFF ? "drop-off" : "pickup"}</Text>
       </View>
-    )} subtitle={direction === TRIP_TYPES.AIRPORT_DROPOFF ? "drop-off" : direction === TRIP_TYPES.AIRPORT_PICKUP ? "pickup" : undefined} showTagline={false} overlay={showError ? (
+    ) : undefined} showTagline={false} overlay={showError ? (
       <ErrorState
         fill={false}
         title="Couldn't load airports"
@@ -86,11 +105,12 @@ export function AirportScreen() {
             {airports.isPending ? (
               <Loading label="Loading airports…" className="flex-none flex-row justify-start py-3" />
             ) : canShowTripSearchPanel ? (
-              <AirportSearch airports={airports.data} direction={direction} />
+              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} />
             ) : null}
           </View>
         )}
       </View>
     </BasicLayout>
+    </View>
   );
 }

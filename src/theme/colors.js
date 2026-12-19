@@ -28,4 +28,8 @@ module.exports = {
     warning: "#B45309",
     heart: "#FB7185",
   },
+  location: {
+    origin: "#34D399",
+    destination: "#FB7185",
+  },
 };
