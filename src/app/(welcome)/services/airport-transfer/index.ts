@@ -1,2 +1,2 @@
-export { AirportScreen as default } from "@/features/airport/AirportScreen";
+export { AirportScreen as default } from "@/features/airport-transfer/AirportScreen";
 

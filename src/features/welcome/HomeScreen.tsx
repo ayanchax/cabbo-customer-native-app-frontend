@@ -1,11 +1,11 @@
 import { BrandFeatureHighlights, BrandSignature, Text } from "@/components";
 import { useCustomer, useLogoutCustomer } from "@/features/profile/hooks";
-import { RideTypesList } from "@/features/ride-options";
+import { enabledRideTypes, RIDE_TYPE_ROUTES, RideTypesList } from "@/features/ride-options";
 import { BasicLayout } from "@/layouts";
 import colors from "@/theme/colors";
 import { getTimeGreeting, pickRandom } from "@/utils/common";
-import { EXPO_ROUTES, RIDE_TYPES, TRIP_TYPES } from "@/utils/constants";
-import { router, type Href } from "expo-router";
+import { EXPO_ROUTES, RIDE_TYPES } from "@/utils/constants";
+import { router } from "expo-router";
 import { CalendarDays } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -16,13 +16,6 @@ const HOME_HEADLINES = [
   "Where to next?",
   "Ready for your next ride?",
 ] as const;
-
-type TripType = (typeof TRIP_TYPES)[keyof typeof TRIP_TYPES];
-export const RIDE_TYPE_ROUTES: Partial<Record<TripType, Href>> = {
-  [TRIP_TYPES.AIRPORT_PICKUP]: EXPO_ROUTES.AIRPORT,
-  [TRIP_TYPES.AIRPORT_DROPOFF]: EXPO_ROUTES.AIRPORT,
-};
-const enabledRideTypes = Object.keys(RIDE_TYPE_ROUTES);
 
 export function HomeScreen() {
   const logout = useLogoutCustomer();

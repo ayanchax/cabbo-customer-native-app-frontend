@@ -8,11 +8,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export function BasicLayout({
   children,
   back,
+  title, // can be string or a react node
+  subtitle, // string
   footer,
   overlay,
   scrollToEndOnKeyboard = false,
   showTagline = true,
-}: PropsWithChildren<{ back?: () => void; footer?: ReactNode; overlay?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
+}: PropsWithChildren<{ back?: () => void; title?: ReactNode; subtitle?: string; footer?: ReactNode; overlay?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keyboardVisible = useRef(false);
 
@@ -40,14 +42,24 @@ export function BasicLayout({
         <View className="w-full max-w-lg flex-1 self-center">
           <View className="min-h-16 flex-row items-center justify-between px-6">
             {back ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                onPress={back}
-                className="h-12 w-12 items-center justify-center rounded-full bg-slate-50 active:bg-slate-100"
-              >
-                <Text className="text-2xl text-secondary">←</Text>
-              </Pressable>
+              <View className="flex-1 flex-row items-center gap-1">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Go back"
+                  onPress={back}
+                  className="h-12 w-12 items-center justify-center rounded-full bg-slate-50 active:bg-slate-100"
+                >
+                  <Text className="text-2xl text-secondary -ml-4">←</Text>
+                </Pressable>
+                {(title != null || subtitle) && (
+                  <View className="flex-1">
+                    {typeof title === "string" ? (
+                      <Text accessibilityRole="header" className="text-2xl font-semibold text-secondary">{title}</Text>
+                    ) : title}
+                    {subtitle && <Text className="mt-1 text-sm text-slate-700">{subtitle}</Text>}
+                  </View>
+                )}
+              </View>
             ) : (
               <AppLogo />
             )}

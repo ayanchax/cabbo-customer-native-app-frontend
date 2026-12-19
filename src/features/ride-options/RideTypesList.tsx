@@ -2,7 +2,7 @@ import { Text } from "@/components";
 import colors from "@/theme/colors";
 import { RIDE_TYPES } from "@/utils/constants";
 import { Pressable, View } from "react-native";
-import { rideTypeIcons } from "./rideTypeIcons";
+import { rideTypeIcons } from "./constants";
 
 type RideTypesListProps = {
   orientation?: "horizontal" | "vertical";
