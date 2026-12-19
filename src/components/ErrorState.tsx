@@ -15,6 +15,7 @@ type ErrorStateProps = {
   accessibilityLabel?: string;
   accessibilityRole?: "alert" | "status" | "none" | "header" | undefined;
   showNotice?: boolean;
+  fill?: boolean;
 };
 
 export function ErrorState({
@@ -28,11 +29,12 @@ export function ErrorState({
   accessibilityLabel = "Error state",
   accessibilityRole = "alert",
   showNotice=false,
+  fill = true,
   
 }: ErrorStateProps) {
   return (
     <View
-      className={`flex-1 justify-center px-6 ${className}`}
+      className={`${fill ? "flex-1" : ""} justify-center px-6 ${className}`}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={accessibilityRole}
     >

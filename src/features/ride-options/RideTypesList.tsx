@@ -1,30 +1,34 @@
 import { Text } from "@/components";
 import colors from "@/theme/colors";
-import { RIDE_TYPES, TRIP_TYPES } from "@/utils/constants";
-import { CarFront, Plane, Route } from "lucide-react-native";
-import { View } from "react-native";
-
-const rideTypeIcons = {
-  [TRIP_TYPES.AIRPORT_PICKUP]: Plane,
-  [TRIP_TYPES.LOCAL]: CarFront,
-  [TRIP_TYPES.OUTSTATION]: Route,
-} as const;
+import { RIDE_TYPES } from "@/utils/constants";
+import { Pressable, View } from "react-native";
+import { rideTypeIcons } from "./rideTypeIcons";
 
 type RideTypesListProps = {
   orientation?: "horizontal" | "vertical";
   compact?: boolean;
+  enabledTripTypes?: readonly string[];
+  onPress?: (ride: (typeof RIDE_TYPES)[number]) => void;
 };
 
-export function RideTypesList({ orientation = "horizontal", compact = false }: RideTypesListProps) {
+export function RideTypesList({ orientation = "horizontal", compact = false, enabledTripTypes = [], onPress }: RideTypesListProps) {
   const horizontal = orientation === "horizontal";
 
   return (
     <View className={horizontal ? "flex-row flex-wrap gap-3" : "gap-3"}>
-      {RIDE_TYPES.map(({ tripTypes, shortName, title, description }) => {
+      {RIDE_TYPES.map((ride) => {
+        const { tripTypes, shortName, title, description } = ride;
         const Icon = rideTypeIcons[tripTypes[0]];
+        const enabled = !!onPress && tripTypes.some((tripType) => enabledTripTypes.includes(tripType));
         return (
-          <View
+          <Pressable
             key={tripTypes[0]}
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            accessibilityState={{ disabled: !enabled }}
+            disabled={!enabled}
+            onPress={() => onPress?.(ride)}
+            style={{ opacity: enabled ? 1 : 0.5 }}
             className={compact
               ? `${horizontal ? "min-w-[88px] flex-1 basis-[88px]" : "self-center"} items-center gap-3 py-2`
               : `${horizontal ? "min-w-[150px] flex-1 basis-[150px]" : "flex-row items-center"} gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4`}
@@ -42,7 +46,7 @@ export function RideTypesList({ orientation = "horizontal", compact = false }: R
                 <Text className="mt-1 text-sm text-slate-500">{description}</Text>
               </View>
             )}
-          </View>
+          </Pressable>
         );
       })}
     </View>

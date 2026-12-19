@@ -42,6 +42,9 @@ export const ENDPOINTS = {
         SERVER: `${API_VERSION}/geography/`,
         CLIENT: env.clientGeolocationApiUrl || "https://ipapi.co/json/",
     },
+    AIRPORTS: {
+        LIST: `${API_VERSION}/airports/`,
+    },
     LOCATION: {
         SEARCH: `${API_VERSION}/locations/search`,
         REVERSE_GEOCODE: `${API_VERSION}/locations/reverse-geocode`,
@@ -169,6 +172,7 @@ export const EXPO_ROUTES={
     OTP:"/(auth)/otp",
     ONBOARDING:"/(auth)/onboarding",
     HOME:"/(welcome)/(tabs)/home",
+    AIRPORT:"/(welcome)/airport",
 } as const;
 
 export const MAXLENGTH={

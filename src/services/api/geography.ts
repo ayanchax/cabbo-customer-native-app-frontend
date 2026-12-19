@@ -5,6 +5,7 @@ import type { AxiosRequestConfig } from "axios";
 export type Geography = Partial<typeof DEFAULT_GEOGRAPHY> & {
   country_code: string;
   languages?: string;
+  city?: string | null;
 };
 
 function parseGeography(data: unknown): Geography {

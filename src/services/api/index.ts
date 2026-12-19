@@ -5,4 +5,6 @@ export { fetchCustomerProfile, logoutCustomer } from "./customer";
 export type { CustomerProfile } from "./customer";
 export { fetchClientGeography, fetchServerGeography } from "./geography";
 export type { Geography } from "./geography";
+export { getAirports } from "./airports";
+export type { Airport } from "./airports";
 
