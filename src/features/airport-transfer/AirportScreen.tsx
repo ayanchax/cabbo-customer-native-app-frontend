@@ -2,6 +2,7 @@ import { ErrorState, Loading, Text } from "@/components";
 import { rideTypeIcons } from "@/features/ride-options";
 import { useGeographyQuery } from "@/hooks";
 import { BasicLayout } from "@/layouts";
+import type { LocationInfo } from "@/services/api/location";
 import colors from "@/theme/colors";
 import { EXPO_ROUTES, TRIP_TYPES } from "@/utils/constants";
 import { router } from "expo-router";
@@ -19,6 +20,7 @@ const AirportIcon = rideTypeIcons[TRIP_TYPES.AIRPORT_DROPOFF]; // use any airpor
 export function AirportScreen() {
   const [direction, setDirection] = useState<AirportDirection | null>(TRIP_TYPES.AIRPORT_DROPOFF);
   const [selectingAirport, setSelectingAirport] = useState(false);
+  const [, setNonAirportLocation] = useState<LocationInfo | null>(null);
   const airportFieldRef = useRef<ComponentRef<typeof View>>(null);
   const { clientGeographyData, hasClientGeography } = useGeographyQuery();
   const city = hasClientGeography && typeof clientGeographyData.city === "string"
@@ -91,7 +93,7 @@ export function AirportScreen() {
                 key={value}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
-                onPress={() => setDirection(value)}
+                onPress={() => { if (value !== direction) { setNonAirportLocation(null); setSelectingAirport(false); setDirection(value); } }}
                 className={`min-h-14 flex-1 items-center justify-center rounded-xl px-3 py-3 ${selected ? "bg-white" : "active:bg-slate-200"}`}
               >
                 <Text className={`text-center text-base font-semibold ${selected ? "text-primary" : "text-secondary"}`}>{label}</Text>
@@ -105,7 +107,7 @@ export function AirportScreen() {
             {airports.isPending ? (
               <Loading label="Loading airports…" className="flex-none flex-row justify-start py-3" />
             ) : canShowTripSearchPanel ? (
-              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} />
+              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} onLocationChange={setNonAirportLocation} />
             ) : null}
           </View>
         )}

@@ -1,5 +1,6 @@
-import { LocationMarker, Text, TextInput } from "@/components";
+import { LocationMarker, LocationSearchField, Text, TextInput } from "@/components";
 import type { Airport } from "@/services/api/airports";
+import type { LocationInfo } from "@/services/api/location";
 import colors from "@/theme/colors";
 import { TRIP_TYPES } from "@/utils/constants";
 import { Check, ChevronDown, Search } from "lucide-react-native";
@@ -13,9 +14,10 @@ type AirportSearchProps = {
   selecting: boolean;
   onSelectingChange: (selecting: boolean) => void;
   airportFieldRef: RefObject<ComponentRef<typeof View> | null>;
+  onLocationChange: (location: LocationInfo | null) => void;
 };
 
-export function AirportSearch({ airports, direction, selecting, onSelectingChange, airportFieldRef }: AirportSearchProps) {
+export function AirportSearch({ airports, direction, selecting, onSelectingChange, airportFieldRef, onLocationChange }: AirportSearchProps) {
   const [selectedId, setSelectedId] = useState(() => airports[0]?.place_id); // Select the zeroth airport as we mount as it is sorted from the backend to be the most relevant airport, based on the client's location.
   const [query, setQuery] = useState("");
   const selected = airports.find((airport) => airport.place_id === selectedId);
@@ -75,15 +77,7 @@ export function AirportSearch({ airports, direction, selecting, onSelectingChang
     </View>
   );
 
-  const locationField = (
-    <View>
-      <Text className="mb-2 text-sm font-medium text-secondary">{toAirport ? "Pickup" : "Destination"}</Text>
-      <View className="min-h-16 flex-row items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <LocationMarker type={toAirport ? "origin" : "destination"} />
-        <Text className="flex-1 text-base text-slate-500">Location search coming soon</Text>
-      </View>
-    </View>
-  );
+  const locationField = <LocationSearchField key={direction} label={toAirport ? "Pickup" : "Destination"} marker={toAirport ? "origin" : "destination"} requireRegion={toAirport} onLocationChange={onLocationChange} />;
 
   return <View className="gap-5">{toAirport ? <>{locationField}{airportField}</> : <>{airportField}{locationField}</>}</View>;
 }
