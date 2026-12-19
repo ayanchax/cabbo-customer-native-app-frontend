@@ -7,11 +7,11 @@ import { rideTypeIcons } from "./rideTypeIcons";
 type RideTypesListProps = {
   orientation?: "horizontal" | "vertical";
   compact?: boolean;
-  enabledTripTypes?: readonly string[];
+  enabledRideTypes?: readonly string[];
   onPress?: (ride: (typeof RIDE_TYPES)[number]) => void;
 };
 
-export function RideTypesList({ orientation = "horizontal", compact = false, enabledTripTypes = [], onPress }: RideTypesListProps) {
+export function RideTypesList({ orientation = "horizontal", compact = false, enabledRideTypes = [], onPress }: RideTypesListProps) {
   const horizontal = orientation === "horizontal";
 
   return (
@@ -19,7 +19,7 @@ export function RideTypesList({ orientation = "horizontal", compact = false, ena
       {RIDE_TYPES.map((ride) => {
         const { tripTypes, shortName, title, description } = ride;
         const Icon = rideTypeIcons[tripTypes[0]];
-        const enabled = !!onPress && tripTypes.some((tripType) => enabledTripTypes.includes(tripType));
+        const enabled = !!onPress && tripTypes.some((tripType) => enabledRideTypes.includes(tripType));
         return (
           <Pressable
             key={tripTypes[0]}

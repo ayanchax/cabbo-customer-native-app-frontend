@@ -9,9 +9,10 @@ export function BasicLayout({
   children,
   back,
   footer,
+  overlay,
   scrollToEndOnKeyboard = false,
   showTagline = true,
-}: PropsWithChildren<{ back?: () => void; footer?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
+}: PropsWithChildren<{ back?: () => void; footer?: ReactNode; overlay?: ReactNode; scrollToEndOnKeyboard?: boolean; showTagline?: boolean }>) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keyboardVisible = useRef(false);
 
@@ -72,6 +73,12 @@ export function BasicLayout({
             {children}
           </ScrollView>
           {footer && <View className="gap-4 px-6 pb-4 pt-3">{footer}</View>}
+          {/* overlay - used to show inset errors and notices in layout  */}
+          {overlay && (
+            <View pointerEvents="box-none" className="absolute inset-0 justify-center">
+              {overlay}
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

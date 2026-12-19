@@ -172,7 +172,7 @@ export const EXPO_ROUTES={
     OTP:"/(auth)/otp",
     ONBOARDING:"/(auth)/onboarding",
     HOME:"/(welcome)/(tabs)/home",
-    AIRPORT:"/(welcome)/airport",
+    AIRPORT:"/(welcome)/services/airport-transfer",
 } as const;
 
 export const MAXLENGTH={

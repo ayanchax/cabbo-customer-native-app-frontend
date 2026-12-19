@@ -62,7 +62,7 @@ export function HomeScreen() {
           <Text className="text-base font-semibold text-secondary">Book a scheduled ride</Text>
         </View>
 
-        <RideTypesList compact enabledTripTypes={enabledRideTypes} onPress={handlePressRideType} />
+        <RideTypesList compact enabledRideTypes={enabledRideTypes} onPress={handlePressRideType} />
         <View className="mt-10">
           <BrandFeatureHighlights />
         </View>
