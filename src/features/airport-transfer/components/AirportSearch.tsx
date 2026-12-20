@@ -1,4 +1,5 @@
 import { LocationMarker, LocationSearchField, Text, TextInput } from "@/components";
+import type { TextInputRef } from "@/components/Typography";
 import type { Airport } from "@/services/api/airports";
 import type { LocationInfo } from "@/services/api/location";
 import colors from "@/theme/colors";
@@ -15,10 +16,15 @@ type AirportSearchProps = {
   onSelectingChange: (selecting: boolean) => void;
   airportFieldRef: RefObject<ComponentRef<typeof View> | null>;
   onLocationChange: (location: LocationInfo | null) => void;
+  searchingLocation: boolean;
+  onSearchingLocationChange: (searching: boolean) => void;
+  locationFieldRef: RefObject<ComponentRef<typeof View> | null>;
+  airportInputRef: RefObject<TextInputRef | null>;
 };
 
-export function AirportSearch({ airports, direction, selecting, onSelectingChange, airportFieldRef, onLocationChange }: AirportSearchProps) {
-  const [selectedId, setSelectedId] = useState(() => airports[0]?.place_id); // Select the zeroth airport as we mount as it is sorted from the backend to be the most relevant airport, based on the client's location.
+export function AirportSearch({ airports, direction, selecting, onSelectingChange, airportFieldRef, onLocationChange, searchingLocation, onSearchingLocationChange, locationFieldRef, airportInputRef }: AirportSearchProps) {
+  const suggestedNearestAirportId = airports[0]?.place_id
+  const [selectedId, setSelectedId] = useState(() => suggestedNearestAirportId); // Select the zeroth airport as we mount as it is sorted from the backend to be the most relevant airport, based on the client's location.
   const [query, setQuery] = useState("");
   const selected = airports.find((airport) => airport.place_id === selectedId);
   const matches = airports.filter((airport) => {
@@ -36,7 +42,7 @@ export function AirportSearch({ airports, direction, selecting, onSelectingChang
         accessibilityLabel={`${toAirport ? "Destination" : "Pickup"} airport: ${selected?.display_name ?? "Choose an airport"}`}
         accessibilityState={{ expanded: selecting }}
         onPress={() => { onSelectingChange(!selecting); setQuery(""); }}
-        className="min-h-16 flex-row items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+        className={`min-h-16 flex-row items-center gap-3 rounded-xl border bg-white px-4 py-3 ${selecting ? "border-primary" : "border-slate-200"}`}
       >
         <LocationMarker type={toAirport ? "destination" : "origin"} active={selecting} />
         <Text className="flex-1 text-base text-secondary">{selected?.display_name ?? "Choose an airport"}</Text>
@@ -47,6 +53,7 @@ export function AirportSearch({ airports, direction, selecting, onSelectingChang
           <View className="flex-row items-center gap-2 rounded-lg bg-slate-50 px-3">
             <Search accessible={false} size={18} color={colors.ui.muted} />
             <TextInput
+              ref={airportInputRef}
               accessibilityLabel="Search supported airports"
               value={query}
               onChangeText={setQuery}
@@ -67,6 +74,11 @@ export function AirportSearch({ airports, direction, selecting, onSelectingChang
                 <View className="flex-1">
                   <Text className="text-base text-secondary">{airport.display_name}</Text>
                   <Text className="mt-1 text-sm text-slate-500">{airport.address}</Text>
+                  {airport.place_id === suggestedNearestAirportId && (
+                    <View className="mt-2 self-start rounded-full bg-green-100 px-2 py-1">
+                      <Text className="text-xs font-semibold text-green-800">NEAREST</Text>
+                    </View>
+                  )}
                 </View>
                 {airport.place_id === selectedId && <Check accessible={false} size={20} color={colors.primary.DEFAULT} />}
               </Pressable>
@@ -77,7 +89,7 @@ export function AirportSearch({ airports, direction, selecting, onSelectingChang
     </View>
   );
 
-  const locationField = <LocationSearchField key={direction} label={toAirport ? "Pickup" : "Destination"} marker={toAirport ? "origin" : "destination"} requireRegion={toAirport} onLocationChange={onLocationChange} />;
+  const locationField = <LocationSearchField key={direction} label={toAirport ? "Pickup" : "Destination"} marker={toAirport ? "origin" : "destination"} requireRegion={toAirport} onLocationChange={onLocationChange} searching={searchingLocation} onSearchingChange={onSearchingLocationChange} fieldRef={locationFieldRef} />;
 
   return <View className="gap-5">{toAirport ? <>{locationField}{airportField}</> : <>{airportField}{locationField}</>}</View>;
 }

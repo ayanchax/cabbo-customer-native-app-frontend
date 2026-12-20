@@ -1,4 +1,5 @@
 import { ErrorState, Loading, Text } from "@/components";
+import type { TextInputRef } from "@/components/Typography";
 import { rideTypeIcons } from "@/features/ride-options";
 import { useGeographyQuery } from "@/hooks";
 import { BasicLayout } from "@/layouts";
@@ -8,7 +9,7 @@ import { EXPO_ROUTES, TRIP_TYPES } from "@/utils/constants";
 import { router } from "expo-router";
 import { CircleAlert, PlaneLanding, PlaneTakeoff } from "lucide-react-native";
 import { useRef, useState, type ComponentRef } from "react";
-import { Keyboard, Pressable, View, type GestureResponderEvent } from "react-native";
+import { Pressable, View, type GestureResponderEvent } from "react-native";
 import { AirportSearch } from "./components/AirportSearch";
 import { AirportDirection, airportDirections } from "./constants";
 import { useAirportsQuery } from "./hooks/query/useAirportsQuery";
@@ -20,8 +21,11 @@ const AirportIcon = rideTypeIcons[TRIP_TYPES.AIRPORT_DROPOFF]; // use any airpor
 export function AirportScreen() {
   const [direction, setDirection] = useState<AirportDirection | null>(TRIP_TYPES.AIRPORT_DROPOFF);
   const [selectingAirport, setSelectingAirport] = useState(false);
+  const [searchingLocation, setSearchingLocation] = useState(false);
   const [, setNonAirportLocation] = useState<LocationInfo | null>(null);
   const airportFieldRef = useRef<ComponentRef<typeof View>>(null);
+  const locationFieldRef = useRef<ComponentRef<typeof View>>(null);
+  const airportInputRef = useRef<TextInputRef>(null);
   const { clientGeographyData, hasClientGeography } = useGeographyQuery();
   const city = hasClientGeography && typeof clientGeographyData.city === "string"
     ? clientGeographyData.city.trim() || undefined
@@ -37,12 +41,19 @@ export function AirportScreen() {
   }
 
   function handleTouchOutside(event: GestureResponderEvent) {
+    const { pageX, pageY } = event.nativeEvent;
     if (selectingAirport) {
-      const { pageX, pageY } = event.nativeEvent;
       airportFieldRef.current?.measure((_x, _y, width, height, left, top) => {
         if (pageX < left || pageX > left + width || pageY < top || pageY > top + height) {
+          airportInputRef.current?.blur();
           setSelectingAirport(false);
-          Keyboard.dismiss();
+        }
+      });
+    }
+    if (searchingLocation) {
+      locationFieldRef.current?.measure((_x, _y, width, height, left, top) => {
+        if (pageX < left || pageX > left + width || pageY < top || pageY > top + height) {
+          setSearchingLocation(false);
         }
       });
     }
@@ -93,7 +104,7 @@ export function AirportScreen() {
                 key={value}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
-                onPress={() => { if (value !== direction) { setNonAirportLocation(null); setSelectingAirport(false); setDirection(value); } }}
+                onPress={() => { if (value !== direction) { setNonAirportLocation(null); setSelectingAirport(false); setSearchingLocation(false); setDirection(value); } }}
                 className={`min-h-14 flex-1 items-center justify-center rounded-xl px-3 py-3 ${selected ? "bg-white" : "active:bg-slate-200"}`}
               >
                 <Text className={`text-center text-base font-semibold ${selected ? "text-primary" : "text-secondary"}`}>{label}</Text>
@@ -105,9 +116,9 @@ export function AirportScreen() {
         {direction && (
           <View className="mt-8 grow gap-4">
             {airports.isPending ? (
-              <Loading label="Loading airports…" className="flex-none flex-row justify-start py-3" />
+              <Loading variant="inline" label="Loading airports…" className="py-3" />
             ) : canShowTripSearchPanel ? (
-              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} onLocationChange={setNonAirportLocation} />
+              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} airportInputRef={airportInputRef} onLocationChange={setNonAirportLocation} searchingLocation={searchingLocation} onSearchingLocationChange={setSearchingLocation} locationFieldRef={locationFieldRef} />
             ) : null}
           </View>
         )}

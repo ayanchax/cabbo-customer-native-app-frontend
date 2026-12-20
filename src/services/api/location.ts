@@ -9,12 +9,18 @@ export type LocationSuggestion = {
   [key: string]: unknown;
 };
 
-// The endpoints' OpenAPI responses are unspecified; validate the fields needed here.
 export type LocationInfo = LocationSuggestion & {
   lat?: number | null;
   lng?: number | null;
+  country?: string | null;
+  country_code?: string | null;
+  state?: string | null;
+  region?: string | null;
+  postal_code?: string | null;
   region_code?: string | null;
   state_code?: string | null;
+  mobility_hub?: string | null;
+  mobility_hub_place_id?: string | null;
 };
 
 export async function searchLocations(query: string, sessionToken: string, coordinates?: { lat: number; lng: number }, config?: AxiosRequestConfig): Promise<LocationSuggestion[]> {
