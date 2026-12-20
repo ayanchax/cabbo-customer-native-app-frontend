@@ -20,9 +20,10 @@ type AirportSearchProps = {
   onSearchingLocationChange: (searching: boolean) => void;
   locationFieldRef: RefObject<ComponentRef<typeof View> | null>;
   airportInputRef: RefObject<TextInputRef | null>;
+  customerAccount: string;
 };
 
-export function AirportSearch({ airports, direction, selecting, onSelectingChange, airportFieldRef, onLocationChange, searchingLocation, onSearchingLocationChange, locationFieldRef, airportInputRef }: AirportSearchProps) {
+export function AirportSearch({ airports, direction, selecting, onSelectingChange, airportFieldRef, onLocationChange, searchingLocation, onSearchingLocationChange, locationFieldRef, airportInputRef, customerAccount }: AirportSearchProps) {
   const suggestedNearestAirportId = airports[0]?.place_id
   const [selectedId, setSelectedId] = useState(() => suggestedNearestAirportId); // Select the zeroth airport as we mount as it is sorted from the backend to be the most relevant airport, based on the client's location.
   const [query, setQuery] = useState("");
@@ -89,7 +90,7 @@ export function AirportSearch({ airports, direction, selecting, onSelectingChang
     </View>
   );
 
-  const locationField = <LocationSearchField key={direction} label={toAirport ? "Pickup" : "Destination"} marker={toAirport ? "origin" : "destination"} requireRegion={toAirport} onLocationChange={onLocationChange} searching={searchingLocation} onSearchingChange={onSearchingLocationChange} fieldRef={locationFieldRef} />;
+  const locationField = <LocationSearchField key={direction} label={toAirport ? "Pickup" : "Destination"} marker={toAirport ? "origin" : "destination"} requireRegion={toAirport} onLocationChange={onLocationChange} searching={searchingLocation} onSearchingChange={onSearchingLocationChange} fieldRef={locationFieldRef} account={customerAccount} />;
 
   return <View className="gap-5">{toAirport ? <>{locationField}{airportField}</> : <>{airportField}{locationField}</>}</View>;
 }

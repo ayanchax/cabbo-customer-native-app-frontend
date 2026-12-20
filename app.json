@@ -22,6 +22,12 @@
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Cabbo to use your location to help set your pickup point."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/cabbo-splash-transparent.png",

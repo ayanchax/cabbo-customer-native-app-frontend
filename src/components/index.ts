@@ -3,6 +3,7 @@ export { BrandFeatureHighlights } from "./BrandFeatureHighlights";
 export { BrandSignature } from "./BrandSignature";
 export { Button } from "./Button";
 export { CountryFlag } from "./CountryFlag";
+export { CurrentLocationSelector } from "./CurrentLocationSelector";
 export { ErrorState } from "./ErrorState";
 export { Heading } from "./Heading";
 export { Hint } from "./Hint";

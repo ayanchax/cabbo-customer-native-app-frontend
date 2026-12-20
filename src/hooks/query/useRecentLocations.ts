@@ -7,14 +7,20 @@ export function useRecentLocations(account: string) {
   const query = useQuery({
     queryKey,
     queryFn: () => getRecentLocations(account),
-    enabled: !!account,
+    enabled: !!account.trim(),
     staleTime: Infinity,
     retry: false,
   });
   const save = useMutation({
-    mutationFn: (item: Parameters<typeof saveRecentLocation>[1]) => saveRecentLocation(account, item),
-    onSuccess: (locations) => {
-      if (queryClient.getQueryState(queryKey)) queryClient.setQueryData(queryKey, locations);
+    mutationFn: (item: Parameters<typeof saveRecentLocation>[1]) => {
+      if (!account.trim()) throw new Error("A customer account is required for recent locations");
+      return saveRecentLocation(account, item);
+    },
+    onSuccess: async (locations) => {
+      if (queryClient.getQueryState(queryKey)) {
+        await queryClient.cancelQueries({ queryKey, exact: true });
+        if (queryClient.getQueryState(queryKey)) queryClient.setQueryData(queryKey, locations);
+      }
     },
   });
   return { recentLocations: query.data ?? [], saveRecentLocation: save.mutate };

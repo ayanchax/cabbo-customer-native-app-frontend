@@ -13,11 +13,13 @@ type LocationSuggestionsProps = {
   success: boolean;
   onSelect: (suggestion: LocationSuggestion) => void;
   onRetry: () => void;
+  title?: string;
 };
 
-export function LocationSuggestions({ suggestions, loading, error, success, onSelect, onRetry }: LocationSuggestionsProps) {
+export function LocationSuggestions({ suggestions, loading, error, success, onSelect, onRetry, title }: LocationSuggestionsProps) {
   return (
     <View className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
+      {title && <Text accessibilityRole="header" className="px-2 pb-1 pt-2 text-sm font-semibold text-slate-600">{title}</Text>}
       {loading ? (
         <Loading variant="inline" label="Searching locations…" className="px-2 py-3" />
       ) : error ? (

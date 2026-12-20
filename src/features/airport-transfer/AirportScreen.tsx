@@ -1,7 +1,8 @@
 import { ErrorState, Loading, Text } from "@/components";
 import type { TextInputRef } from "@/components/Typography";
 import { rideTypeIcons } from "@/features/ride-options";
-import { useGeographyQuery } from "@/hooks";
+import { useCustomer } from "@/features/profile/hooks";
+import { useGeographyQuery, useTouchOutside } from "@/hooks";
 import { BasicLayout } from "@/layouts";
 import type { LocationInfo } from "@/services/api/location";
 import colors from "@/theme/colors";
@@ -19,6 +20,7 @@ import { useAirportsQuery } from "./hooks/query/useAirportsQuery";
 const AirportIcon = rideTypeIcons[TRIP_TYPES.AIRPORT_DROPOFF]; // use any airport trip type - the icon is gonna be the same `Plane` lucide icon.
 
 export function AirportScreen() {
+  const { customer } = useCustomer();
   const [direction, setDirection] = useState<AirportDirection | null>(TRIP_TYPES.AIRPORT_DROPOFF);
   const [selectingAirport, setSelectingAirport] = useState(false);
   const [searchingLocation, setSearchingLocation] = useState(false);
@@ -35,28 +37,22 @@ export function AirportScreen() {
   const showEmpty = direction !== null && !airports.isPending && !showError && airports.data?.length === 0;
   const canShowTripSearchPanel = !showError && !showEmpty && airports?.data
 
+  const handleAirportOutside = useTouchOutside(airportFieldRef, () => {
+    airportInputRef.current?.blur();
+    setSelectingAirport(false);
+  }, selectingAirport);
+  const handleLocationOutside = useTouchOutside(locationFieldRef, () => {
+    setSearchingLocation(false);
+  }, searchingLocation);
+
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace(EXPO_ROUTES.HOME);
   }
 
   function handleTouchOutside(event: GestureResponderEvent) {
-    const { pageX, pageY } = event.nativeEvent;
-    if (selectingAirport) {
-      airportFieldRef.current?.measure((_x, _y, width, height, left, top) => {
-        if (pageX < left || pageX > left + width || pageY < top || pageY > top + height) {
-          airportInputRef.current?.blur();
-          setSelectingAirport(false);
-        }
-      });
-    }
-    if (searchingLocation) {
-      locationFieldRef.current?.measure((_x, _y, width, height, left, top) => {
-        if (pageX < left || pageX > left + width || pageY < top || pageY > top + height) {
-          setSearchingLocation(false);
-        }
-      });
-    }
+    handleAirportOutside(event);
+    handleLocationOutside(event);
     return false;
   }
 
@@ -118,7 +114,7 @@ export function AirportScreen() {
             {airports.isPending ? (
               <Loading variant="inline" label="Loading airports…" className="py-3" />
             ) : canShowTripSearchPanel ? (
-              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} airportInputRef={airportInputRef} onLocationChange={setNonAirportLocation} searchingLocation={searchingLocation} onSearchingLocationChange={setSearchingLocation} locationFieldRef={locationFieldRef} />
+              <AirportSearch airports={airports.data} direction={direction} selecting={selectingAirport} onSelectingChange={setSelectingAirport} airportFieldRef={airportFieldRef} airportInputRef={airportInputRef} onLocationChange={setNonAirportLocation} searchingLocation={searchingLocation} onSearchingLocationChange={setSearchingLocation} locationFieldRef={locationFieldRef} customerAccount={customer.phone_number} />
             ) : null}
           </View>
         )}
